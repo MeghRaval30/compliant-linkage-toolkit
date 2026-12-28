@@ -9,6 +9,23 @@ const engine = new URL("../engine/", import.meta.url);
 const queue = [];
 let call = null;
 
+/*
+ * The interpreter is a 9 MB file that packs down to 3.5 MB. Not every host compresses
+ * .wasm, so the site carries a packed copy and unpacks it here on the way in.
+ */
+if (typeof DecompressionStream === "function") {
+  const plain = self.fetch.bind(self);
+  self.fetch = async (resource, options) => {
+    const url = String(resource.url ?? resource);
+    if (!url.endsWith("/pyodide.asm.wasm")) return plain(resource, options);
+    const packed = await plain(url + ".gz", options);
+    if (!packed.ok) return plain(resource, options);
+    return new Response(packed.body.pipeThrough(new DecompressionStream("gzip")), {
+      headers: { "Content-Type": "application/wasm" },
+    });
+  };
+}
+
 function stage(text, fraction) {
   self.postMessage({ type: "stage", text, fraction });
 }

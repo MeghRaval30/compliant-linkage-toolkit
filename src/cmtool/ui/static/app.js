@@ -932,7 +932,7 @@
     if (B.mode === "browser") {
       $("controls").inert = true;
       $("controls").classList.add("waiting");
-      B.onStage(function (text) { say(text + ". The example plays meanwhile; editing opens in a few seconds."); });
+      B.onStage(function (text) { say(text + ". The example plays meanwhile. You can change it as soon as this has loaded."); });
       B.start();
       B.ready.then(function () {
         B.live = true;

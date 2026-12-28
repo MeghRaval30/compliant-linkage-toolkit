@@ -15,6 +15,7 @@ once from the npm and PyPI registries, pinned by version and checked by SHA-256.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import io
 import json
@@ -184,7 +185,10 @@ def build(out: Path, cache: Path) -> None:
             member = archive.extractfile(f"package/{name}")
             if member is None:
                 raise SystemExit(f"{name} is missing from the Pyodide package")
-            (engine / name).write_bytes(member.read())
+            data = member.read()
+            (engine / name).write_bytes(data)
+            if name.endswith(".wasm"):  # unpacked by worker.js
+                (engine / f"{name}.gz").write_bytes(gzip.compress(data, 9, mtime=0))
     pieces = {"numpy.zip": slim_numpy(fetch(*NUMPY, cache)), "app.zip": app_zip()}
     for name, data in pieces.items():
         (engine / name).write_bytes(data)
