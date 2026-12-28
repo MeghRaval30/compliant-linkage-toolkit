@@ -1,0 +1,572 @@
+[
+ {
+  "id": "projective-open",
+  "title": "Open chain: two circular flexures in series",
+  "source": {
+   "citation": "O. Sorgonà, O. Giannini, M. Verotti, Projective synthesis of planar compliant mechanisms, Mechanism and Machine Theory 210 (2025) 106010.",
+   "doi": "10.1016/j.mechmachtheory.2025.106010"
+  },
+  "where": "Tables 1 and 2, eq. (25)",
+  "summary": "Agrees within the rounding of the printed table, once one radius is read as 36.79 mm instead of the printed 26.79 mm.",
+  "status": "agrees with a correction",
+  "rows": [
+   {
+    "quantity": "C11, along x: closed form",
+    "unit": "mm/N",
+    "published": 90.0,
+    "ours": 89.53449562508067,
+    "difference_pct": -0.5172270832437044,
+    "note": ""
+   },
+   {
+    "quantity": "C22, along y: closed form",
+    "unit": "mm/N",
+    "published": 250.0,
+    "ours": 251.73768735604298,
+    "difference_pct": 0.6950749424171931,
+    "note": ""
+   },
+   {
+    "quantity": "C33, rotation: closed form",
+    "unit": "rad/(N mm)",
+    "published": 0.4,
+    "ours": 0.40027343711510777,
+    "difference_pct": 0.06835927877693604,
+    "note": ""
+   },
+   {
+    "quantity": "C11, along x: beam solver, small loads",
+    "unit": "mm/N",
+    "published": 89.89999999999999,
+    "ours": 89.52927687256324,
+    "difference_pct": -0.41237277801640415,
+    "note": "published value is the paper's finite element result divided by its load"
+   },
+   {
+    "quantity": "C22, along y: beam solver, small loads",
+    "unit": "mm/N",
+    "published": 249.7,
+    "ours": 251.75286415782912,
+    "difference_pct": 0.8221322217978111,
+    "note": "published value is the paper's finite element result divided by its load"
+   },
+   {
+    "quantity": "C33, rotation: beam solver, small loads",
+    "unit": "rad/(N mm)",
+    "published": 0.4,
+    "ours": 0.40025959336739453,
+    "difference_pct": 0.06489834184862653,
+    "note": "published value is the paper's finite element result divided by its load"
+   }
+  ],
+  "notes": [
+   "Table 1 prints r = 26.79 mm for the second flexure, but its arc centre and its ellipse centre are 33.7 mm apart, which is more than that radius and so impossible for an arc. Working back from the ellipse printed in the same table gives 36.8 mm.",
+   "With the printed 26.79 mm the closed form gives C11 = 63.0, C22 = 289.3 mm/N and C33 = 0.350 rad/(N mm), instead of 90, 250 and 0.400.",
+   "The two relative weights printed for the ellipses (0.46 and 0.54) also match the flexures only when swapped.",
+   "Rounding of the printed inputs alone can move the diagonal by up to 2.6%, 2.2% and 0.7%.",
+   "The published displacements are first order. Applying the full 0.1 N along y to our large-deflection solver gives 24.6 mm instead of 25 mm, because a 25 mm motion is no longer small for this mechanism."
+  ],
+  "missing": []
+ },
+ {
+  "id": "projective-closed",
+  "title": "Closed chain: two circular flexures in parallel",
+  "source": {
+   "citation": "O. Sorgonà, O. Giannini, M. Verotti, Projective synthesis of planar compliant mechanisms, Mechanism and Machine Theory 210 (2025) 106010.",
+   "doi": "10.1016/j.mechmachtheory.2025.106010"
+  },
+  "where": "Tables 3 and 4, eq. (26)",
+  "summary": "Agrees within the rounding of the printed table.",
+  "status": "agrees",
+  "rows": [
+   {
+    "quantity": "C11, along x: closed form",
+    "unit": "mm/N",
+    "published": 3.53,
+    "ours": 3.561349782506388,
+    "difference_pct": 0.888095821710714,
+    "note": ""
+   },
+   {
+    "quantity": "C22, along y: closed form",
+    "unit": "mm/N",
+    "published": 9.8,
+    "ours": 9.842861031289877,
+    "difference_pct": 0.43735746214159016,
+    "note": ""
+   },
+   {
+    "quantity": "C33, rotation: closed form",
+    "unit": "rad/(N mm)",
+    "published": 0.0157,
+    "ours": 0.01573945654430273,
+    "difference_pct": 0.2513155688072075,
+    "note": ""
+   },
+   {
+    "quantity": "C11, along x: beam solver, small loads",
+    "unit": "mm/N",
+    "published": 3.52,
+    "ours": 3.55983562402909,
+    "difference_pct": 1.1316938644627783,
+    "note": "published value is the paper's finite element result divided by its load"
+   },
+   {
+    "quantity": "C22, along y: beam solver, small loads",
+    "unit": "mm/N",
+    "published": 9.77,
+    "ours": 9.838682528780716,
+    "difference_pct": 0.7029941533338384,
+    "note": "published value is the paper's finite element result divided by its load"
+   },
+   {
+    "quantity": "C33, rotation: beam solver, small loads",
+    "unit": "rad/(N mm)",
+    "published": 0.0156,
+    "ours": 0.01573264254589724,
+    "difference_pct": 0.850272730110509,
+    "note": "published value is the paper's finite element result divided by its load"
+   }
+  ],
+  "notes": [
+   "Rounding of the printed inputs alone can move the diagonal by up to 1.7%, 1.9% and 0.7%."
+  ],
+  "missing": []
+ },
+ {
+  "id": "comparison-open",
+  "title": "Large deflections, open chain of three curved flexures",
+  "source": {
+   "citation": "O. Sorgonà, M. Cirelli, O. Giannini, M. Verotti, Comparison of flexibility models for the multibody simulation of compliant mechanisms, Multibody System Dynamics 63 (2025) 453-474 (published online 2024).",
+   "doi": "10.1007/s11044-024-10014-4"
+  },
+  "where": "Tables 1 and 2",
+  "summary": "Moment loading and mesh sensitivity are reproduced. With a force, the lumped-matrix error comes out in the right range but not equal to the published one. The -0.5 mN case is not reproduced.",
+  "status": "partly agrees",
+  "rows": [
+   {
+    "quantity": "Rotation under 5e-6 N m: exact beam theory vs our solver",
+    "unit": "deg",
+    "published": 54.85714285714284,
+    "ours": 54.85365434745015,
+    "difference_pct": -0.006359262460627534,
+    "note": "the 'published' column here is M times the sum of L/EI from the paper's Table 1; the paper shows this rotation only as a curve"
+   },
+   {
+    "quantity": "Moment, 20 elements: displacement",
+    "unit": "% from 100 elements",
+    "published": 0.2,
+    "ours": 0.169791066776029,
+    "difference_pct": null,
+    "note": ""
+   },
+   {
+    "quantity": "Moment, 20 elements: rotation",
+    "unit": "% from 100 elements",
+    "published": 0.2,
+    "ours": 0.16252091090584384,
+    "difference_pct": null,
+    "note": ""
+   },
+   {
+    "quantity": "Moment, one matrix per flexure: displacement",
+    "unit": "% from 100 elements",
+    "published": 1.2,
+    "ours": 1.257482931204866,
+    "difference_pct": null,
+    "note": ""
+   },
+   {
+    "quantity": "Moment, one matrix per flexure: rotation",
+    "unit": "% from 100 elements",
+    "published": 0.0,
+    "ours": 0.006359666886400459,
+    "difference_pct": null,
+    "note": ""
+   },
+   {
+    "quantity": "Force +3.0 mN, 20 elements: displacement",
+    "unit": "% from 100 elements",
+    "published": 0.4,
+    "ours": 0.41813628412554993,
+    "difference_pct": null,
+    "note": ""
+   },
+   {
+    "quantity": "Force +3.0 mN, 20 elements: rotation",
+    "unit": "% from 100 elements",
+    "published": 0.3,
+    "ours": 0.31866869990094754,
+    "difference_pct": null,
+    "note": ""
+   },
+   {
+    "quantity": "Force +3.0 mN, one matrix per flexure: displacement",
+    "unit": "% from 100 elements",
+    "published": 18.7,
+    "ours": 14.795470323350152,
+    "difference_pct": null,
+    "note": "matrix carried by the link nearer the ground"
+   },
+   {
+    "quantity": "Force +3.0 mN, one matrix per flexure: rotation",
+    "unit": "% from 100 elements",
+    "published": 17.3,
+    "ours": 15.064178346650525,
+    "difference_pct": null,
+    "note": "matrix carried by the link nearer the ground"
+   },
+   {
+    "quantity": "Force +3.0 mN, one matrix per flexure: displacement",
+    "unit": "% from 100 elements",
+    "published": 18.7,
+    "ours": 6.754757443658168,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "Force +3.0 mN, one matrix per flexure: rotation",
+    "unit": "% from 100 elements",
+    "published": 17.3,
+    "ours": 11.42147240083123,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "Force +3.0 mN, two matrices per flexure: displacement",
+    "unit": "% from 100 elements",
+    "published": 6.6,
+    "ours": 4.007580724870939,
+    "difference_pct": null,
+    "note": "matrix carried by the link nearer the ground"
+   },
+   {
+    "quantity": "Force +3.0 mN, two matrices per flexure: rotation",
+    "unit": "% from 100 elements",
+    "published": 3.6,
+    "ours": 3.274622001329706,
+    "difference_pct": null,
+    "note": "matrix carried by the link nearer the ground"
+   },
+   {
+    "quantity": "Force +3.0 mN, two matrices per flexure: displacement",
+    "unit": "% from 100 elements",
+    "published": 6.6,
+    "ours": 5.205299521480873,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "Force +3.0 mN, two matrices per flexure: rotation",
+    "unit": "% from 100 elements",
+    "published": 3.6,
+    "ours": 5.315077563860364,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   }
+  ],
+  "notes": [
+   "The paper tabulates differences between models, not displacements, so the same differences are recomputed here: this toolkit's beam solver with 100 elements per flexure is the reference, and the lumped model is re-created from the paper's description. We take the difference as the length of the difference vector over the reference displacement, both at full load; the paper does not define it.",
+   "The -0.5 mN case is left out of the table. Our solver finds the mechanism close to a snap-through there: the end link has turned 3 deg at -0.4 mN and 66 deg at -0.5 mN, while the published curve turns the other way. Close to such a point a small difference in geometry decides which way it goes, so no percentage would mean much.",
+   "The third flexure's axis is printed as 130 deg. The neighbouring links meet it tangentially, as at the other joints, only for 135 deg. The printed value is used; 135 deg changes the results above by less than 1 percentage point."
+  ],
+  "missing": [
+   "displacements and rotations in numbers (shown only as curves)",
+   "the definition of the percentage difference",
+   "which link carries each compliance matrix"
+  ]
+ },
+ {
+  "id": "comparison-closed",
+  "title": "Large deflections, closed chain of four curved flexures",
+  "source": {
+   "citation": "O. Sorgonà, M. Cirelli, O. Giannini, M. Verotti, Comparison of flexibility models for the multibody simulation of compliant mechanisms, Multibody System Dynamics 63 (2025) 453-474 (published online 2024).",
+   "doi": "10.1007/s11044-024-10014-4"
+  },
+  "where": "Tables 4 and 5",
+  "summary": "The pattern of the published differences is reproduced, most within about 3 percentage points. The largest one, 46.0% on rotation, comes out as 31%.",
+  "status": "partly agrees",
+  "rows": [
+   {
+    "quantity": "+4.90 N, 20 elements: displacement",
+    "unit": "% from 100 elements",
+    "published": 0.2,
+    "ours": 0.19751656871868725,
+    "difference_pct": null,
+    "note": ""
+   },
+   {
+    "quantity": "+4.90 N, 20 elements: rotation",
+    "unit": "% from 100 elements",
+    "published": 0.6,
+    "ours": 0.21577347191809582,
+    "difference_pct": null,
+    "note": ""
+   },
+   {
+    "quantity": "+4.90 N, one matrix per flexure: displacement",
+    "unit": "% from 100 elements",
+    "published": 31.1,
+    "ours": 30.207589061721347,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "+4.90 N, one matrix per flexure: rotation",
+    "unit": "% from 100 elements",
+    "published": 46.0,
+    "ours": 31.46405845526774,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "+4.90 N, two matrices per flexure: displacement",
+    "unit": "% from 100 elements",
+    "published": 6.9,
+    "ours": 6.477258650363236,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "+4.90 N, two matrices per flexure: rotation",
+    "unit": "% from 100 elements",
+    "published": 24.7,
+    "ours": 21.380874844630718,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "+4.90 N, three matrices per flexure: displacement",
+    "unit": "% from 100 elements",
+    "published": 2.0,
+    "ours": 1.520743227800557,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "+4.90 N, three matrices per flexure: rotation",
+    "unit": "% from 100 elements",
+    "published": 7.2,
+    "ours": 6.008993821167296,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "-4.90 N, 20 elements: displacement",
+    "unit": "% from 100 elements",
+    "published": 0.6,
+    "ours": 0.19600236894282957,
+    "difference_pct": null,
+    "note": ""
+   },
+   {
+    "quantity": "-4.90 N, 20 elements: rotation",
+    "unit": "% from 100 elements",
+    "published": 0.4,
+    "ours": 0.06397038746295437,
+    "difference_pct": null,
+    "note": ""
+   },
+   {
+    "quantity": "-4.90 N, one matrix per flexure: displacement",
+    "unit": "% from 100 elements",
+    "published": 18.7,
+    "ours": 18.86114192461557,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "-4.90 N, one matrix per flexure: rotation",
+    "unit": "% from 100 elements",
+    "published": 8.6,
+    "ours": 8.216015396152276,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "-4.90 N, two matrices per flexure: displacement",
+    "unit": "% from 100 elements",
+    "published": 3.0,
+    "ours": 2.4400815336732227,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "-4.90 N, two matrices per flexure: rotation",
+    "unit": "% from 100 elements",
+    "published": 12.1,
+    "ours": 12.199933158173339,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "-4.90 N, three matrices per flexure: displacement",
+    "unit": "% from 100 elements",
+    "published": 0.3,
+    "ours": 0.5848246619064682,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   },
+   {
+    "quantity": "-4.90 N, three matrices per flexure: rotation",
+    "unit": "% from 100 elements",
+    "published": 4.6,
+    "ours": 3.475645618488549,
+    "difference_pct": null,
+    "note": "matrix carried by the link further from the ground"
+   }
+  ],
+  "notes": [
+   "Same method as the open chain: differences between models are compared with differences between models.",
+   "These rows let each compliance matrix ride on the link further from the ground. With the nearer link instead, one matrix per flexure at +4.90 N gives 8% and 14%, which does not match. The paper does not say which was used, so the choice was made by what fits, and that weakens this check.",
+   "Our reference turns link 4 by 7.6 deg at +4.90 N and -9.1 deg at -4.90 N. Reading the paper's figure 14 by eye gives about 7 and -9 deg; that is a reading off a plot, not a published number."
+  ],
+  "missing": [
+   "displacements and rotations in numbers (shown only as curves)",
+   "the measured points of the printed PLA sample in numbers",
+   "which link carries each compliance matrix"
+  ]
+ },
+ {
+  "id": "affine",
+  "title": "Reshaping a beam by an affine map",
+  "source": {
+   "citation": "O. Sorgonà, O. Giannini, M. Verotti, An affine-covariant transformation law for reshaping planar beams, Journal of Mechanisms and Robotics (2026).",
+   "doi": "10.1002/jmar.70005"
+  },
+  "where": "the theorem as stated in the abstract",
+  "summary": "Our beam solver confirms the theorem on two flexures of our own choosing.",
+  "status": "agrees",
+  "rows": [
+   {
+    "quantity": "Rotational compliance w",
+    "unit": "rad/(N mm)",
+    "published": 0.15999753780889978,
+    "ours": 0.15999750958297485,
+    "difference_pct": -1.764147456093564e-05,
+    "note": ""
+   },
+   {
+    "quantity": "Centre of elasticity, x",
+    "unit": "mm",
+    "published": 37.82970527967508,
+    "ours": 37.829704486564765,
+    "difference_pct": -2.0965278770036464e-06,
+    "note": ""
+   },
+   {
+    "quantity": "Centre of elasticity, y",
+    "unit": "mm",
+    "published": 5.9026111993215515,
+    "ours": 5.902610195339783,
+    "difference_pct": -1.7009112322148482e-05,
+    "note": ""
+   },
+   {
+    "quantity": "Ellipse second moment, xx",
+    "unit": "mm^2",
+    "published": 26.987467933465133,
+    "ours": 26.98745884786782,
+    "difference_pct": -3.366598650573182e-05,
+    "note": ""
+   },
+   {
+    "quantity": "Ellipse second moment, xy",
+    "unit": "mm^2",
+    "published": -32.91506742622323,
+    "ours": -32.91507451512552,
+    "difference_pct": -2.1536952043014884e-05,
+    "note": ""
+   },
+   {
+    "quantity": "Ellipse second moment, yy",
+    "unit": "mm^2",
+    "published": 101.98754073091833,
+    "ours": 101.9875887206105,
+    "difference_pct": 4.705446550973071e-05,
+    "note": ""
+   },
+   {
+    "quantity": "Largest entry-wise gap between the two reshaped flexures",
+    "unit": "% of the largest entry",
+    "published": null,
+    "ours": 0.01306137761386095,
+    "difference_pct": null,
+    "note": ""
+   }
+  ],
+  "notes": [
+   "The theorem says that if a beam's axis is mapped affinely and its second moment of area is scaled by the local stretch along the axis, its ellipse of elasticity is mapped by the same transformation. The 'published' column is that prediction; 'ours' is read off the beam solver's stiffness for the reshaped, non-uniform beam.",
+   "The two flexures (an arc and its mirror image about the ellipse's long axis) share one ellipse before reshaping, and the same response after it.",
+   "Dimensions here are ours. The paper's own two examples are not recreated because we could read only its abstract."
+  ],
+  "missing": [
+   "the dimensions of the paper's two example flexures"
+  ]
+ },
+ {
+  "id": "cantilever",
+  "title": "Large-deflection cantilever",
+  "source": {
+   "citation": "K. E. Bisshopp, D. C. Drucker, Large deflection of cantilever beams, Quarterly of Applied Mathematics 3 (1945) 272-275.",
+   "doi": "10.1090/qam/13360"
+  },
+  "where": "exact circular arc for the moment; Bisshopp and Drucker's integral for the force",
+  "summary": "Agrees to better than 0.1%.",
+  "status": "agrees",
+  "rows": [
+   {
+    "quantity": "End moment, 30 deg: tip height / L",
+    "unit": "",
+    "published": 0.2558726308373678,
+    "ours": 0.2558744576416977,
+    "difference_pct": 0.0007139506573798688,
+    "note": ""
+   },
+   {
+    "quantity": "End moment, 90 deg: tip height / L",
+    "unit": "",
+    "published": 0.6366197723675813,
+    "ours": 0.6366606803619025,
+    "difference_pct": 0.006425812721631163,
+    "note": ""
+   },
+   {
+    "quantity": "End force, P L^2/EI = 1: tip height / L",
+    "unit": "",
+    "published": 0.3017207737998136,
+    "ours": 0.3017403586925889,
+    "difference_pct": 0.0064910654074847645,
+    "note": ""
+   },
+   {
+    "quantity": "End force, P L^2/EI = 1: tip slope",
+    "unit": "rad",
+    "published": 0.46135194971187904,
+    "ours": 0.46136925083216695,
+    "difference_pct": 0.003750091507951936,
+    "note": ""
+   },
+   {
+    "quantity": "End force, P L^2/EI = 5: tip height / L",
+    "unit": "",
+    "published": 0.7137915236119144,
+    "ours": 0.7141066559686463,
+    "difference_pct": 0.04414907522818921,
+    "note": ""
+   },
+   {
+    "quantity": "End force, P L^2/EI = 5: tip slope",
+    "unit": "rad",
+    "published": 1.2153681176116853,
+    "ours": 1.2155647700089636,
+    "difference_pct": 0.016180480171285552,
+    "note": ""
+   }
+  ],
+  "notes": [
+   "The end-force reference is evaluated here by numerical integration of the governing equation, not copied from the paper's table."
+  ],
+  "missing": []
+ }
+]
