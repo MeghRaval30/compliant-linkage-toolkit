@@ -181,21 +181,22 @@ def projective_open_chain() -> dict[str, Any]:
         "source": PROJECTIVE,
         "where": "Tables 1 and 2, eq. (25)",
         "summary": (
-            "Agrees within the rounding of the printed table, once one radius is read as "
-            f"{CONSISTENT_RADIUS_MM} mm instead of the printed 26.79 mm."
+            f"Agrees within the rounding of the printed table if one radius is "
+            f"{CONSISTENT_RADIUS_MM} mm. The table prints 26.79 mm, which we could not reconcile "
+            "with the rest of the table."
         ),
-        "status": "agrees with a correction",
+        "status": "agrees, with a question",
         "rows": rows,
         "notes": [
-            "Table 1 prints r = 26.79 mm for the second flexure, but its arc centre and its "
-            "ellipse centre are 33.7 mm apart, which is more than that radius and so "
-            "impossible for an arc. Working back from the ellipse printed in the same table "
-            "gives 36.8 mm.",
+            "For the second flexure, Table 1 gives an arc centre and an ellipse centre 33.7 mm "
+            "apart. For any arc that distance is smaller than the radius, so it does not fit the "
+            "printed r = 26.79 mm. The ellipse printed in the same table corresponds to about "
+            "36.8 mm. This is our reading, and the authors have not confirmed it.",
             "With the printed 26.79 mm the closed form gives "
             f"C11 = {printed[0, 0]:.1f}, C22 = {printed[1, 1]:.1f} mm/N and "
             f"C33 = {printed[2, 2]:.3f} rad/(N mm), instead of 90, 250 and 0.400.",
-            "The two relative weights printed for the ellipses (0.46 and 0.54) also match the "
-            "flexures only when swapped.",
+            "The two relative weights printed for the ellipses (0.46 and 0.54) match the "
+            "flexures if they are read in the other order.",
             "Rounding of the printed inputs alone can move the diagonal by up to "
             f"{spread[0]:.1f}%, {spread[1]:.1f}% and {spread[2]:.1f}%.",
             "The published displacements are first order. Applying the full 0.1 N along y to "

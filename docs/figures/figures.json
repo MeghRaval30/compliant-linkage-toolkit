@@ -3,7 +3,7 @@
     {
       "name": "path_overlay",
       "produced": true,
-      "path": "/tmp/gen/fig/path_overlay.png",
+      "path": "/tmp/gen2/path_overlay.png",
       "reason": null,
       "missing": [
         "measured"
@@ -16,7 +16,7 @@
     {
       "name": "torque_curves",
       "produced": true,
-      "path": "/tmp/gen/fig/torque_curves.png",
+      "path": "/tmp/gen2/torque_curves.png",
       "reason": null,
       "missing": [
         "measured"
@@ -29,7 +29,7 @@
     {
       "name": "strain",
       "produced": true,
-      "path": "/tmp/gen/fig/strain.png",
+      "path": "/tmp/gen2/strain.png",
       "reason": null,
       "missing": [
         "measured_allowable_strain"
@@ -48,7 +48,7 @@
     {
       "name": "feasibility",
       "produced": true,
-      "path": "/tmp/gen/fig/feasibility.png",
+      "path": "/tmp/gen2/feasibility.png",
       "reason": null,
       "missing": [],
       "inputs": {
@@ -62,7 +62,7 @@
     {
       "name": "design_rule",
       "produced": true,
-      "path": "/tmp/gen/fig/design_rule.png",
+      "path": "/tmp/gen2/design_rule.png",
       "reason": null,
       "missing": [
         "measured_allowable_strain"
@@ -94,7 +94,7 @@
     {
       "name": "conversion_artefact",
       "produced": true,
-      "path": "/tmp/gen/fig/conversion_artefact.png",
+      "path": "/tmp/gen2/conversion_artefact.png",
       "reason": null,
       "missing": [],
       "inputs": {
@@ -120,7 +120,7 @@
     {
       "name": "prbm_variant",
       "produced": true,
-      "path": "/tmp/gen/fig/prbm_variant.png",
+      "path": "/tmp/gen2/prbm_variant.png",
       "reason": null,
       "missing": [],
       "inputs": {
@@ -154,10 +154,10 @@
   ],
   "provenance": {
     "config_hash": "ecf9b14c9554fa9543f570cafc5e0ce60e1c6c6e1d2acf98941edfc24d111968",
-    "code_commit": "db55cfc5ff3d54254cbc205cd67057344a373e09",
+    "code_commit": "6995b36c28532a73f0c486f7e1657a9dab0cd02e",
     "version": "0.1.0.dev0",
     "seed": null,
-    "created_utc": "2026-12-28T09:20:39+00:00",
+    "created_utc": "2026-12-28T09:24:07+00:00",
     "placeholders_used": [
       "kobra2_neo.design_rules.min_flexure_thickness_mm",
       "PLA.properties.allowable_strain",

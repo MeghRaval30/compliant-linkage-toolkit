@@ -774,7 +774,7 @@
     $("cite").textContent = "M. Raval and contributors, compliant-linkage-toolkit (cmtool), version " + meta.version +
       ", Pandit Deendayal Energy University, 2026. " + REPO;
     $("sources").innerHTML = [
-      "L. L. Howell, <cite>Compliant Mechanisms</cite>, Wiley, 2001: the pseudo-rigid-body constants.",
+      "L. L. Howell, <cite>Compliant Mechanisms</cite>, Wiley, 2001: the pseudo-rigid-body model. Here each flexure sees mostly moment, so the pin sits at its middle with stiffness EI/L per radian between the two bodies.",
       "Co-rotational Euler-Bernoulli beam elements with Newton iteration: the beam model, written for this tool.",
       'O. Sorgonà et al., 2024, <a href="https://doi.org/10.1007/s11044-024-10014-4">doi:10.1007/s11044-024-10014-4</a>: the closed-form compliance of a curved flexure, used in the published checks.',
     ].map(function (t) { return "<li>" + t + "</li>"; }).join("");

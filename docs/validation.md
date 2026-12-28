@@ -8,7 +8,7 @@ These cases test the beam solver and the first-order stiffness module. None of t
 
 | Case | Result |
 |---|---|
-| [Open chain: two circular flexures in series](#projective-open) | Agrees within the rounding of the printed table, once one radius is read as 36.79 mm instead of the printed 26.79 mm. |
+| [Open chain: two circular flexures in series](#projective-open) | Agrees within the rounding of the printed table if one radius is 36.79 mm. The table prints 26.79 mm, which we could not reconcile with the rest of the table. |
 | [Closed chain: two circular flexures in parallel](#projective-closed) | Agrees within the rounding of the printed table. |
 | [Large deflections, open chain of three curved flexures](#comparison-open) | Moment loading and mesh sensitivity are reproduced. With a force, the lumped-matrix error comes out in the right range but not equal to the published one. The -0.5 mN case is not reproduced. |
 | [Large deflections, closed chain of four curved flexures](#comparison-closed) | The pattern of the published differences is reproduced, most within about 3 percentage points. The largest one, 46.0% on rotation, comes out as 31%. |
@@ -21,7 +21,7 @@ These cases test the beam solver and the first-order stiffness module. None of t
 
 O. Sorgonà, O. Giannini, M. Verotti, Projective synthesis of planar compliant mechanisms, Mechanism and Machine Theory 210 (2025) 106010. [doi:10.1016/j.mechmachtheory.2025.106010](https://doi.org/10.1016/j.mechmachtheory.2025.106010). Compared with: Tables 1 and 2, eq. (25).
 
-**Agrees within the rounding of the printed table, once one radius is read as 36.79 mm instead of the printed 26.79 mm.**
+**Agrees within the rounding of the printed table if one radius is 36.79 mm. The table prints 26.79 mm, which we could not reconcile with the rest of the table.**
 
 | Quantity | Unit | Published | This toolkit | Difference |
 |---|---|---:|---:|---:|
@@ -32,9 +32,9 @@ O. Sorgonà, O. Giannini, M. Verotti, Projective synthesis of planar compliant m
 | C22, along y: beam solver, small loads (published value is the paper's finite element result divided by its load) | mm/N | 249.7 | 251.8 | +0.8% |
 | C33, rotation: beam solver, small loads (published value is the paper's finite element result divided by its load) | rad/(N mm) | 0.4000 | 0.4003 | +0.1% |
 
-- Table 1 prints r = 26.79 mm for the second flexure, but its arc centre and its ellipse centre are 33.7 mm apart, which is more than that radius and so impossible for an arc. Working back from the ellipse printed in the same table gives 36.8 mm.
+- For the second flexure, Table 1 gives an arc centre and an ellipse centre 33.7 mm apart. For any arc that distance is smaller than the radius, so it does not fit the printed r = 26.79 mm. The ellipse printed in the same table corresponds to about 36.8 mm. This is our reading, and the authors have not confirmed it.
 - With the printed 26.79 mm the closed form gives C11 = 63.0, C22 = 289.3 mm/N and C33 = 0.350 rad/(N mm), instead of 90, 250 and 0.400.
-- The two relative weights printed for the ellipses (0.46 and 0.54) also match the flexures only when swapped.
+- The two relative weights printed for the ellipses (0.46 and 0.54) match the flexures if they are read in the other order.
 - Rounding of the printed inputs alone can move the diagonal by up to 2.6%, 2.2% and 0.7%.
 - The published displacements are first order. Applying the full 0.1 N along y to our large-deflection solver gives 24.6 mm instead of 25 mm, because a 25 mm motion is no longer small for this mechanism.
 
