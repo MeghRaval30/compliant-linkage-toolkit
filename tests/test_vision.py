@@ -8,6 +8,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+pytest.importorskip("cv2")
+
+from cmtool import Linkage, convert, simulate
 from cmtool.vision import (
     GoNoGoReport,
     HomographyError,
@@ -24,6 +27,7 @@ from cmtool.vision import (
     write_marker_sheets,
 )
 from cmtool.vision.synthetic import SyntheticCamera, render, sweep_frames
+from cmtool.vision.uncertainty import DEFAULT_SIGNAL_MM
 
 
 @pytest.fixture(scope="module")
@@ -262,11 +266,11 @@ class TestGoNoGo:
             ]
         )
         assert report.governing.method == "static_jitter"
-        assert report.ratio == pytest.approx(0.46 / 0.20, rel=1e-6)
+        assert report.ratio == pytest.approx(DEFAULT_SIGNAL_MM / 0.20, rel=1e-6)
 
     @pytest.mark.parametrize(
         ("sigma", "verdict"),
-        [(0.05, "go"), (0.12, "marginal"), (0.30, "no-go")],
+        [(0.005, "go"), (0.012, "marginal"), (0.030, "no-go")],
     )
     def test_verdict_thresholds(self, sigma, verdict):
         report = GoNoGoReport(estimates=[self._estimate(sigma, "known_motion_circle")])
@@ -275,16 +279,22 @@ class TestGoNoGo:
     def test_explanation_names_the_signal_and_the_ratio(self):
         report = GoNoGoReport(estimates=[self._estimate(0.05, "known_motion_circle")])
         text = report.explain()
-        assert "0.460 mm" in text
+        assert "0.044 mm" in text
         assert "PRBM vs beam FEA" in text
         assert "to 1" in text
 
     def test_default_signal_is_the_measured_prbm_fea_gap(self):
-        from cmtool.vision.uncertainty import DEFAULT_SIGNAL_MM
-
-        assert pytest.approx(0.46) == DEFAULT_SIGNAL_MM
+        """Recomputed from the pilot designs, so the constant cannot go stale again."""
+        gaps = []
+        for name in ("fb_02_0052", "fb_02_0090", "fb_02_0203"):
+            linkage = Linkage.from_json(f"examples/designs/{name}.json")
+            mechanism = convert(linkage, input_range_deg=linkage.input_range_deg)
+            prbm = simulate(mechanism, solver="prbm", n_steps=41).path()
+            fea = simulate(mechanism, solver="beam_fea", n_steps=41).path()
+            gaps.append(np.linalg.norm(prbm - fea, axis=1).mean())
+        assert np.mean(gaps) == pytest.approx(DEFAULT_SIGNAL_MM, rel=0.05)
 
     def test_report_is_serialisable(self):
-        report = GoNoGoReport(estimates=[self._estimate(0.05, "known_motion_circle")])
+        report = GoNoGoReport(estimates=[self._estimate(0.005, "known_motion_circle")])
         payload = json.loads(json.dumps(report.to_dict()))
         assert payload["verdict"] == "go"

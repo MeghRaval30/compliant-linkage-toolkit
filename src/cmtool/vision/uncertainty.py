@@ -20,9 +20,11 @@ The reference signal
 --------------------
 What has to be resolved is the disagreement between models and reality, and the
 closest thing available before any part is printed is the **PRBM-versus-FEA**
-disagreement on the coupler path -- about 0.46 mm mean on the pilot designs. If
-the measurement cannot separate two models that differ by that much, it cannot
-say anything useful about which is closer to a real part.
+disagreement on the coupler path -- about 0.044 mm mean on the pilot designs.
+Until December 2026 this was quoted as 0.46 mm, but most of that was an error in
+the PRBM (``docs/physics.md`` section 5), not physics. A camera is unlikely to
+separate the two models on path at the corrected figure. What it can still resolve
+is a real part departing from *both* of them, whose size nobody knows yet.
 """
 
 from __future__ import annotations
@@ -36,8 +38,9 @@ from scipy.optimize import least_squares
 from cmtool.core.units import FloatArray
 
 #: Mean PRBM-versus-beam-FEA coupler path disagreement on the pilot designs, mm.
-#: Measured with `cmtool simulate` on examples/designs/, milestone A4.
-DEFAULT_SIGNAL_MM = 0.46
+#: Measured with `cmtool simulate` on examples/designs/, after the
+#: December 2026 correction to the PRBM.
+DEFAULT_SIGNAL_MM = 0.044
 
 #: How much smaller than the signal the uncertainty should be to call it usable.
 #: Five to one means the two models are separated by five standard deviations;

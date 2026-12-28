@@ -578,10 +578,10 @@ def fig_torque_curves(
 ) -> FigureResult:
     """Input torque against input angle: the measurement that tests stiffness.
 
-    With a prescribed input the coupler path is fixed by geometry, so the path
-    cannot discriminate between stiffness models at all. Torque can, and the two
-    models differ here by about a third -- far more than a set of kitchen weights
-    resolves, which is the whole argument for the dead-weight rig.
+    With a prescribed input the coupler path is fixed by geometry, so it says
+    nothing about stiffness. Torque does. The two models agree here within a few
+    percent, so what a dead-weight reading tests is what they share: the modulus and
+    the cube of the flexure thickness.
     """
     scene = inputs.primary_scene
     layout = layout_for(column)
@@ -643,8 +643,8 @@ def fig_torque_curves(
         caption.append(
             f"Peak torque {first:.1f} N·mm ({SERIES[first_key].label}) against "
             f"{second:.1f} N·mm ({SERIES[second_key].label}): the "
-            f"{SERIES[higher_key].label} is {gap:.0f}% higher. The path cannot tell these "
-            "two apart at all, because with a prescribed input it is fixed by geometry."
+            f"{SERIES[higher_key].label} is {gap:.1f}% higher. A measured torque would "
+            "test the modulus and the flexure thickness, which both models share."
         )
     if missing:
         caption.append(
@@ -1404,7 +1404,7 @@ def fig_uncertainty(
     _apply_style(theme, layout)
     ink = INK[theme]
     estimates = report.get("estimates", [])
-    signal = float(report.get("signal_mm", 0.46))
+    signal = float(report.get("signal_mm", 0.044))
 
     figure = _new_figure(layout, layout.height(2.5, 3.4))
     axes = figure.subplots()

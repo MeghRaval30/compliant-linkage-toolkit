@@ -280,9 +280,8 @@ def _torque_row(scene: Any) -> ComparisonRow:
         "peak input torque (N&middot;mm)",
         "not predicted",
         " / ".join(values) if values else "not solved",
-        "The path is fixed by geometry under a prescribed input, so only torque can "
-        "discriminate between the two stiffness models -- which is why they disagree here "
-        "by about half and agree exactly on the path.",
+        "The path is fixed by geometry under a prescribed input, so torque is the "
+        "measurement that tests stiffness: the modulus, and the flexure thickness cubed.",
     )
 
 
