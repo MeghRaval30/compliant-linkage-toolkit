@@ -42,3 +42,7 @@ coverage.xml
 Thumbs.db
 .vscode/
 .idea/
+
+# The built web page and its downloads (tools/build_site.py)
+/site/
+/.cache/
