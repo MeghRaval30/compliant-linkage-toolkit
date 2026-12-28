@@ -114,6 +114,25 @@
         .join(" ");
     };
 
+    /* A page may draw the links slimmer than they are, so the flexures between
+     * them can be seen; it then has to say so. */
+    var linkWidth = opts.linkWidthMm || scene.link_width_mm;
+
+    function bar(poly) {
+      [[ink("axis", host), linkWidth * 0.15], [ink("grid", host), 0]].forEach(function (coat) {
+        svg.appendChild(
+          el("polyline", {
+            points: pts(poly),
+            fill: "none",
+            stroke: coat[0],
+            "stroke-width": linkWidth + coat[1],
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round",
+          })
+        );
+      });
+    }
+
     clear(svg);
     svg.setAttribute("viewBox", x0 + " " + y0 + " " + (x1 - x0) + " " + (y1 - y0));
     svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
@@ -121,62 +140,33 @@
      * resolves to whatever the box gives it. Stating the ratio pins it. */
     svg.style.aspectRatio = (x1 - x0) + " / " + (y1 - y0);
 
-    if (show.paths) {
-      ["rigid", "prbm", "fea", "measured"].forEach(function (key) {
-        if (!has(scene, key) || !show[key]) return;
-        svg.appendChild(
-          el("polyline", {
-            points: pts(scene.models[key].path),
-            fill: "none",
-            stroke: colourOf(style, key, host),
-            "stroke-width": 0.7,
-            "stroke-dasharray": style.series[key].dash || null,
-            "stroke-linecap": "round",
-            opacity: 0.95,
-          })
-        );
-      });
-    }
-
     if (scene.ground_polyline_mm && scene.ground_polyline_mm.length === 2) {
       svg.appendChild(
         el("polyline", {
           points: pts(scene.ground_polyline_mm),
           fill: "none",
           stroke: ink("axis", host),
-          "stroke-width": scene.link_width_mm,
+          "stroke-width": linkWidth,
           "stroke-linecap": "round",
-          opacity: 0.55,
+          opacity: 0.8,
         })
       );
+    }
+
+    /* Before a beam model has run there is no bent shape to draw. Links of a
+     * pin-jointed model can stand in as solid bars, without any strain. */
+    var stand = opts.solid && !(show.fea && has(scene, "fea")) ? frameOf(scene, opts.solid, index) : null;
+    if (stand) {
+      Object.keys(stand.links).forEach(function (body) {
+        if (body !== scene.ground_body) bar(stand.links[body]);
+      });
     }
 
     /* The FEA part: links as true-width bars with a hairline ring, then the
      * flexures element by element so each wears its own strain. */
     var fea = show.fea ? frameOf(scene, "fea", index) : null;
     if (fea) {
-      Object.keys(fea.links).forEach(function (body) {
-        svg.appendChild(
-          el("polyline", {
-            points: pts(fea.links[body]),
-            fill: "none",
-            stroke: ink("axis", host),
-            "stroke-width": scene.link_width_mm + 1.2,
-            "stroke-linecap": "round",
-            "stroke-linejoin": "round",
-          })
-        );
-        svg.appendChild(
-          el("polyline", {
-            points: pts(fea.links[body]),
-            fill: "none",
-            stroke: ink("grid", host),
-            "stroke-width": scene.link_width_mm,
-            "stroke-linecap": "round",
-            "stroke-linejoin": "round",
-          })
-        );
-      });
+      Object.keys(fea.links).forEach(function (body) { bar(fea.links[body]); });
       Object.keys(fea.flexures).forEach(function (joint) {
         var poly = fea.flexures[joint];
         var strain = fea.strain[joint];
@@ -184,6 +174,18 @@
         var width = show.trueScale
           ? trueWidth
           : Math.max(trueWidth, style.minFlexureMm);
+        /* An unstrained flexure is nearly the colour of the page, so give it an edge. */
+        if (opts.flexureEdge) {
+          svg.appendChild(
+            el("polyline", {
+              points: pts(poly),
+              fill: "none",
+              stroke: ink("muted", host),
+              "stroke-width": width + opts.flexureEdge,
+              "stroke-linecap": "round",
+            })
+          );
+        }
         for (var e = 0; e < strain.length; e++) {
           svg.appendChild(
             el("line", {
@@ -200,9 +202,28 @@
       });
     }
 
+    /* The paths go over the links: they are thin, and hidden they say nothing. */
+    if (show.paths) {
+      ["rigid", "prbm", "fea", "measured"].forEach(function (key) {
+        var pathOnly = (opts.pathOnly || []).indexOf(key) !== -1;
+        if (!has(scene, key) || !(show[key] || pathOnly)) return;
+        svg.appendChild(
+          el("polyline", {
+            points: pts(scene.models[key].path),
+            fill: "none",
+            stroke: colourOf(style, key, host),
+            "stroke-width": 0.7,
+            "stroke-dasharray": style.series[key].dash || null,
+            "stroke-linecap": "round",
+            opacity: 0.95,
+          })
+        );
+      });
+    }
+
     /* Ghost outlines of the pin-jointed models at the same input angle. */
     ["rigid", "prbm"].forEach(function (key) {
-      var frame = show[key] ? frameOf(scene, key, index) : null;
+      var frame = show[key] && key !== opts.solid ? frameOf(scene, key, index) : null;
       if (!frame) return;
       var dash = style.series[key].dash || null;
       Object.keys(frame.links).forEach(function (body) {
@@ -235,6 +256,7 @@
     });
 
     ["rigid", "prbm", "fea"].forEach(function (key) {
+      if (opts.marks === false) return;
       var frame = show[key] ? frameOf(scene, key, index) : null;
       if (!frame) return;
       svg.appendChild(
@@ -260,6 +282,18 @@
     return { w: width, h: height, l: 56, r: 16, t: 14, b: 34 };
   }
 
+  /* Round the axis up so that its four steps are numbers people use. */
+  function niceTop(value) {
+    if (!(value > 0)) return 1;
+    var step = value / 4;
+    var size = Math.pow(10, Math.floor(Math.log(step) / Math.LN10));
+    var steps = [1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10];
+    for (var i = 0; i < steps.length; i++) {
+      if (steps[i] * size >= step * 0.999) return 4 * steps[i] * size;
+    }
+    return 40 * size;
+  }
+
   function axes(svg, box, scales, opts, host) {
     var ticks = [0, 0.25, 0.5, 0.75, 1].map(function (f) {
       return scales.lo + f * (scales.top - scales.lo);
@@ -282,7 +316,7 @@
         fill: ink("muted", host),
         "font-size": 11,
       });
-      label.textContent = opts.format ? opts.format(value) : value.toFixed(2);
+      label.textContent = String(Number(value.toPrecision(3)));
       svg.appendChild(label);
     });
     var xLabel = el("text", {
@@ -293,6 +327,17 @@
       "font-size": 11,
     });
     xLabel.textContent = opts.xLabel || "input angle (deg)";
+    [["start", box.l, scales.a0], ["end", box.w - box.r, scales.a1]].forEach(function (edge) {
+      var mark = el("text", {
+        x: edge[1],
+        y: box.h - 8,
+        "text-anchor": edge[0],
+        fill: ink("muted", host),
+        "font-size": 11,
+      });
+      mark.textContent = Number(edge[2].toFixed(1));
+      svg.appendChild(mark);
+    });
     svg.appendChild(xLabel);
   }
 
@@ -302,6 +347,8 @@
     return {
       lo: lo,
       top: top,
+      a0: a0,
+      a1: a1,
       px: function (a) {
         return box.l + ((a - a0) / (a1 - a0 || 1)) * (box.w - box.l - box.r);
       },
@@ -384,7 +431,7 @@
         top = Math.max(top, v);
       });
     });
-    var scales = makeScales(box, scene.input_angles_deg, 0, top > 0 ? top * 1.15 : 1);
+    var scales = makeScales(box, scene.input_angles_deg, 0, niceTop(top * 1.02));
     axes(svg, box, scales, { xLabel: opts.xLabel }, host);
 
     keys.forEach(function (key) {
@@ -400,7 +447,7 @@
         key === "measured" ? style.series[key].width : 2
       );
       var last = m.deviation_mm.length - 1;
-      tag(
+      if (opts.tags !== false) tag(
         svg,
         scales.px(xs[last]),
         scales.py(m.deviation_mm[last]),
@@ -428,7 +475,8 @@
 
   /* Input torque. With a prescribed input the path is fixed by geometry, so the
    * path cannot discriminate between stiffness models at all -- torque can, and
-   * this is where the two differ by about half. */
+   * this
+   * is where they would show it. */
   function drawTorque(svg, scene, style, index, options) {
     var opts = options || {};
     var host = opts.host;
@@ -445,8 +493,8 @@
         top = Math.max(top, Math.abs(v));
       });
     });
-    var scales = makeScales(box, scene.input_angles_deg, 0, top > 0 ? top * 1.15 : 1);
-    axes(svg, box, scales, { xLabel: opts.xLabel, format: function (v) { return v.toFixed(0); } }, host);
+    var scales = makeScales(box, scene.input_angles_deg, 0, niceTop(top * 1.02));
+    axes(svg, box, scales, { xLabel: opts.xLabel }, host);
 
     keys.forEach(function (key) {
       var values = scene.models[key].torque_nmm.map(Math.abs);
@@ -459,7 +507,7 @@
         style.series[key].dash
       );
       var last = values.length - 1;
-      tag(
+      if (opts.tags !== false) tag(
         svg,
         scales.px(scene.input_angles_deg[last]),
         scales.py(values[last]),
@@ -503,12 +551,12 @@
       });
       top = Math.max(top, Math.max.apply(null, curves[joint]));
     });
-    var scales = makeScales(box, scene.input_angles_deg, 0, top * 1.18);
+    var scales = makeScales(box, scene.input_angles_deg, 0, niceTop(top * 1.06));
     axes(
       svg,
       box,
       scales,
-      { xLabel: opts.xLabel, format: function (v) { return v.toFixed(2); } },
+      { xLabel: opts.xLabel },
       host
     );
 
@@ -529,7 +577,7 @@
       fill: style.critical,
       "font-size": 11,
     });
-    limit.textContent =
+    limit.textContent = opts.limitLabel ||
       "allowable" + (scene.allowable_strain_is_placeholder ? " (placeholder)" : "");
     svg.appendChild(limit);
 
@@ -538,7 +586,7 @@
       var colour = r[Math.min(i + 1, r.length - 1)];
       series(svg, scales, scene.input_angles_deg, curves[joint], colour, null, 1.8);
       var last = curves[joint].length - 1;
-      tag(
+      if (opts.tags !== false) tag(
         svg,
         scales.px(scene.input_angles_deg[last]),
         scales.py(curves[joint][last]),

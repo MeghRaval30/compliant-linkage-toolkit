@@ -34,6 +34,7 @@ from typing import Any
 import numpy as np
 
 from cmtool.convert.base import CompliantMechanism
+from cmtool.convert.placement import attachment_points
 from cmtool.core.provenance import Provenance
 from cmtool.core.units import FloatArray
 from cmtool.metrics.paths import MeasuredPath, compare_paths, resample_to_angles
@@ -402,9 +403,11 @@ def build_scene(
 
     # The ground body never moves, so its outline is drawn once rather than
     # carried in every frame.
+    # Ends where the flexures are clamped, which is half a flexure past each joint.
     ground_joints = linkage.joints_of(linkage.ground)
+    attachments, _ = attachment_points(mechanism, linkage)
     ground_polyline = [
-        [float(c) for c in linkage.joints[name].position_mm] for name in ground_joints
+        [float(c) for c in attachments[linkage.ground][name]] for name in ground_joints
     ]
 
     reference_key = _add_deviations(models, angles_deg)
@@ -423,7 +426,7 @@ def build_scene(
         ground_body=linkage.ground,
         output_name=output_name,
         input_angles_deg=[float(a) for a in angles_deg],
-        input_sweep_deg=[float(a - angles_deg[0]) for a in angles_deg],
+        input_sweep_deg=[float(a - mechanism.reference_input_deg) for a in angles_deg],
         bounds_mm=_bounds(all_points, margin_mm),
         ground_polyline_mm=ground_polyline,
         link_width_mm=float(solver_kwargs.get("link_width_mm", 8.0)),

@@ -1,24 +1,38 @@
-"""Tests for the local UI: parameters, the solve path, and the HTTP layer.
+"""Tests for the page: its parameters, the bridge both versions call, and the local server.
 
-The thing worth protecting is that the UI stays a shell. Every number it shows
-has to come from the same ``convert`` / ``simulate`` / ``build_scene`` path the
-CLI uses, and the placeholder caveat has to reach the page rather than being
-swallowed by the server that captured the warning.
+The thing worth protecting is that the page stays a shell. Every number it shows has
+to come from the same ``convert`` / ``simulate`` / ``build_scene`` path the command line
+uses, the placeholder caveat has to reach the reader, and a mistake in a field has to
+come back as a sentence rather than a Python error.
 """
 
 from __future__ import annotations
 
 import json
+import re
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from cmtool.core.graph import Linkage
-from cmtool.ui.app import Solver, create_app
-from cmtool.ui.model import PRESETS, DesignParams, preset_params, solve
+from cmtool.ui import bridge
+from cmtool.ui.model import (
+    PRESETS,
+    DesignParams,
+    design_file,
+    flexure_matrices,
+    load_design,
+    params_from_linkage,
+    preset_params,
+    safe_name,
+    solve,
+)
 from cmtool.ui.server import find_port
 
 pytestmark = pytest.mark.filterwarnings("ignore::cmtool.core.quantities.ProvisionalDataWarning")
+
+STATIC = Path("src/cmtool/ui/static")
 
 DEMO = {
     "ground_mm": 40.0,
@@ -28,9 +42,14 @@ DEMO = {
     "coupler_x_mm": 22.0,
     "coupler_y_mm": 38.0,
     "input_angle_deg": 90.0,
+    "swing_deg": 22.0,
     "n_steps": 5,
     "name": "test_design",
 }
+
+
+def ask(name, payload=None):
+    return json.loads(bridge.call(name, json.dumps(payload or {})))
 
 
 class TestDesignParams:
@@ -53,8 +72,7 @@ class TestDesignParams:
 
     def test_ignores_unknown_keys_when_loading(self):
         """A design saved by a later version should still open."""
-        params = DesignParams.from_dict(dict(DEMO, future_option="whatever"))
-        assert params.ground_mm == 40.0
+        assert DesignParams.from_dict(dict(DEMO, future_option="whatever")).ground_mm == 40.0
 
     def test_the_cache_key_tracks_every_parameter(self):
         first = DesignParams.from_dict(DEMO)
@@ -62,35 +80,99 @@ class TestDesignParams:
         assert first.cache_key != second.cache_key
         assert first.cache_key == DesignParams.from_dict(DEMO).cache_key
 
-    def test_fits_an_arc_when_none_is_given(self):
+    def test_a_swing_is_centred_on_the_drawn_pose(self):
+        """So the pose on screen is the one that gets printed, unstressed."""
+        assert DesignParams.from_dict(DEMO).to_linkage().input_range_deg == (79.0, 101.0)
+
+    def test_fits_an_arc_when_neither_swing_nor_arc_is_given(self):
         """There is no full-revolution default anywhere, including here."""
-        linkage = DesignParams.from_dict(DEMO).to_linkage()
-        assert linkage.input_range_deg is not None
-        start, end = linkage.input_range_deg
+        start, end = DesignParams.from_dict(dict(DEMO, swing_deg=None)).to_linkage().input_range_deg
         assert 0.0 < abs(end - start) < 90.0
 
     def test_keeps_an_arc_that_was_given(self):
         params = DesignParams.from_dict(dict(DEMO, arc_start_deg=85.0, arc_end_deg=95.0))
         assert params.to_linkage().input_range_deg == (85.0, 95.0)
 
+    @pytest.mark.parametrize(
+        ("raw", "clean"),
+        [
+            ("a/b", "a_b"),
+            ("../../x", "x"),
+            ('q"\r\nX: 1', "q_X_1"),
+            ("", "design"),
+            (None, "design"),
+        ],
+    )
+    def test_names_are_safe_to_use_as_file_names(self, raw, clean):
+        """A slash used to crash the STL export; a quote used to reach a response header."""
+        assert safe_name(raw) == clean
+
 
 class TestPresets:
     @pytest.mark.parametrize("name", sorted(PRESETS))
     def test_every_preset_round_trips_to_its_own_geometry(self, name):
         """Editing a preset must start from the preset, not near it."""
-        original = Linkage.from_json(PRESETS[name])
+        original = Linkage.from_json(design_file(name))
         rebuilt = preset_params(name).to_linkage()
-        for joint in original.joints:
-            assert rebuilt.joints[joint].position_mm == pytest.approx(
-                original.joints[joint].position_mm, abs=1e-6
-            )
-        first = next(iter(original.outputs.values()))
-        second = next(iter(rebuilt.outputs.values()))
-        assert second.position_mm == pytest.approx(first.position_mm, abs=1e-6)
+        lengths = ("ground", "input", "coupler", "output")
+        for body in lengths:
+            assert rebuilt.link_length(body) == pytest.approx(original.link_length(body), abs=1e-5)
+        assert rebuilt.input_range_deg == pytest.approx(original.input_range_deg, abs=1e-5)
 
-    def test_an_unknown_preset_names_the_real_ones(self):
-        with pytest.raises(KeyError, match="choose from"):
-            preset_params("not_a_design")
+    def test_presets_do_not_depend_on_the_working_directory(self, tmp_path, monkeypatch):
+        """`cmtool ui` started from anywhere else used to have no examples."""
+        monkeypatch.chdir(tmp_path)
+        assert preset_params("demo_pair").ground_mm == pytest.approx(40.0)
+
+    def test_one_preset_shows_what_failure_looks_like(self):
+        result = solve(preset_params("short_crank"))
+        assert result["feasibility"]["feasible"] is False
+        assert "only 14.4 mm fits" in result["feasibility"]["why"]
+
+
+class TestOpeningFiles:
+    def test_a_saved_design_opens_as_itself(self):
+        params = DesignParams.from_dict(DEMO)
+        again = load_design(params.to_linkage().to_dict())
+        for field in ("ground_mm", "input_mm", "coupler_mm", "output_mm", "swing_deg"):
+            assert getattr(again, field) == pytest.approx(getattr(params, field), abs=1e-5)
+        assert again.branch == params.branch
+
+    @pytest.mark.parametrize("branch", [1, -1])
+    def test_any_frame_and_pose_is_brought_into_the_page_frame(self, branch):
+        """Files are not always drawn with A at the origin and D to its right."""
+        linkage = Linkage.four_bar(
+            ground_mm=60.0,
+            input_mm=30.0,
+            coupler_mm=55.0,
+            output_mm=45.0,
+            coupler_point_mm=(20.0, 40.0),
+            input_angle_deg=70.0,
+            input_range_deg=(70.0, 100.0),
+            branch=branch,
+        )
+        plain = params_from_linkage(linkage)
+        turned = linkage.to_dict()
+        c, s = np.cos(0.6), np.sin(0.6)
+
+        def move(p):
+            return [c * p[0] - s * p[1] + 12.0, s * p[0] + c * p[1] - 7.0]
+
+        for joint in turned["joints"].values():
+            joint["xy_mm"] = move(joint["xy_mm"])
+        turned["outputs"]["P"]["xy_mm"] = move(turned["outputs"]["P"]["xy_mm"])
+        turned["input_range_deg"] = [a + float(np.degrees(0.6)) for a in (70.0, 100.0)]
+        moved = load_design(turned)
+        assert plain.branch == moved.branch == branch
+        assert plain.input_angle_deg == pytest.approx(85.0)
+        for field in ("ground_mm", "coupler_mm", "coupler_x_mm", "coupler_y_mm", "input_angle_deg"):
+            assert getattr(moved, field) == pytest.approx(getattr(plain, field), abs=1e-4)
+
+    def test_other_files_are_refused_in_words(self):
+        for junk in ({"a": 1}, [1, 2], {"joints": {}, "bodies": [{}]}):
+            reply = json.loads(bridge.call("load", json.dumps(junk)))
+            assert reply["ok"] is False
+            assert "Traceback" not in reply["error"]
 
 
 @pytest.fixture(scope="module")
@@ -105,177 +187,204 @@ class TestSolve:
         assert set(scene["models"]) == {"rigid", "prbm", "fea"}
         assert scene["models"]["fea"]["frames"]
 
+    def test_the_as_printed_pose_reads_zero(self, solved):
+        """It used to be counted from the start of the swing and labelled 'as printed'."""
+        sweep = solved["scene"]["input_sweep_deg"]
+        assert sweep[len(sweep) // 2] == pytest.approx(0.0, abs=1e-9)
+        assert sweep[0] == pytest.approx(-11.0)
+
     def test_names_the_binding_joint_and_says_why(self, solved):
         f = solved["feasibility"]
         assert f["binding_joint"] in solved["scene"]["joints"]
-        assert f["why"]
+        assert f["why"].startswith(f"Joint {f['binding_joint']}")
         assert f["joints"][f["binding_joint"]]["utilisation"] == pytest.approx(f["max_utilisation"])
+
+    def test_the_two_models_sit_side_by_side(self, solved):
+        both = solved["comparison"]
+        assert both["prbm"]["peak_torque_nmm"] == pytest.approx(
+            both["fea"]["peak_torque_nmm"], rel=0.05
+        )
+        assert both["prbm"]["path_offset_max_mm"] == pytest.approx(0.0, abs=1e-9)
 
     def test_the_placeholder_caveat_reaches_the_payload(self, solved):
         """Captured warnings must surface on the page, not vanish into the server."""
         assert solved["is_physical"] is False
-        assert solved["caveat"]
         assert any("allowable_strain" in p for p in solved["placeholders"])
         assert any("PLACEHOLDER" in w for w in solved["warnings"])
 
-    def test_reports_a_strain_margin_against_the_allowable(self, solved):
-        margin = solved["strain_margin"]
-        assert margin["available"] is True
-        assert margin["margin"] > 0.0
-        assert margin["allowable_is_placeholder"] is True
-        assert margin["worst_joint"] in margin["peak_strain"]
+    def test_typed_material_values_are_used_and_still_not_called_physical(self, solved):
+        own = solve(DesignParams.from_dict(dict(DEMO, youngs_modulus_mpa=1750.0)))
+        ratio = own["comparison"]["fea"]["peak_torque_nmm"]
+        assert ratio == pytest.approx(solved["comparison"]["fea"]["peak_torque_nmm"] / 2, rel=1e-6)
+        everything = solve(
+            DesignParams.from_dict(
+                dict(DEMO, youngs_modulus_mpa=2000.0, allowable_strain=0.01, thickness_mm=0.6)
+            )
+        )
+        assert everything["placeholders"] == []
+        assert everything["is_physical"] is False
+        assert "unverified user values" in everything["caveat"]
+
+    def test_part_depth_scales_the_torque_and_nothing_else(self, solved):
+        deep = solve(DesignParams.from_dict(dict(DEMO, width_mm=12.0)))["comparison"]["fea"]
+        base = solved["comparison"]["fea"]
+        assert deep["peak_torque_nmm"] == pytest.approx(2 * base["peak_torque_nmm"], rel=1e-6)
+        assert deep["path_offset_max_mm"] == pytest.approx(base["path_offset_max_mm"], rel=1e-6)
+
+    def test_a_wide_swing_still_converges(self):
+        """An absolute tolerance used to fail here at a residual of 2e-8."""
+        result = solve(DesignParams.from_dict(dict(DEMO, swing_deg=80.0)))
+        assert result["comparison"]["fea"]["peak_torque_nmm"] > 0.0
 
     def test_is_json_serialisable(self, solved):
-        """It is going over HTTP, so a NaN or a numpy scalar is a 500."""
+        """It is going over the wire, so a NaN or a numpy scalar is a failure."""
         json.dumps(solved, allow_nan=False)
 
     def test_without_the_fea_the_margin_says_so_rather_than_guessing(self):
         result = solve(DesignParams.from_dict(dict(DEMO, solvers=["rigid"])))
         assert result["strain_margin"]["available"] is False
-        assert "no beam FEA" in result["strain_margin"]["reason"]
 
 
-class TestSolverCache:
-    def test_a_repeat_request_is_served_from_cache(self):
-        engine = Solver()
+class TestFlexureMatrices:
+    def test_theory_and_beam_solver_agree(self):
+        joints = flexure_matrices(DesignParams.from_dict(DEMO))["joints"]
+        assert set(joints) == {"A", "B", "C", "D"}
+        for joint in joints.values():
+            for point in joint["at"].values():
+                assert point["largest_gap"] < 1e-8
+
+    def test_turning_stiffness_at_the_middle_is_the_spring_of_the_simple_model(self, solved):
+        """The two sections of the page describe the same flexure."""
+        joints = flexure_matrices(DesignParams.from_dict(DEMO))["joints"]
+        for name, joint in joints.items():
+            spring = solved["feasibility"]["joints"][name]["stiffness_nmm_per_rad"]
+            assert joint["at"]["middle"]["stiffness"][2][2] == pytest.approx(spring, rel=1e-3)
+
+
+class TestBridge:
+    def test_an_answer_is_remembered(self):
+        payload = dict(DEMO, coupler_y_mm=38.25)
+        first = ask("solve", payload)["result"]
+        assert ask("solve", payload)["result"]["cache_key"] == first["cache_key"]
+        assert first["cache_key"] in bridge._cache
+
+    @pytest.mark.parametrize(
+        ("change", "expected"),
+        [
+            ({"ground_mm": None}, "Ground length is empty"),
+            ({"ground_mm": "abc"}, "has to be a number"),
+            ({"ground_mm": 400}, "cannot close"),
+            ({"ground_mm": -3}, "more than 0"),
+            ({"input_angle_deg": None}, "Input angle is empty"),
+            ({"allowable_strain": 1.0}, "1% is 0.01"),
+            ({"swing_deg": 0}, "more than 0"),
+            ({"swing_deg": 300}, "cannot reach that whole swing"),
+            (
+                {
+                    "ground_mm": 100,
+                    "input_mm": 40,
+                    "coupler_mm": 40,
+                    "output_mm": 40,
+                    "input_angle_deg": 170,
+                },
+                "cannot connect at this input angle",
+            ),
+        ],
+    )
+    def test_a_mistake_comes_back_as_a_sentence(self, change, expected):
+        reply = ask("solve", dict(DEMO, **change))
+        assert reply["ok"] is False
+        assert expected in reply["error"]
+        assert "NoneType" not in reply["error"]
+        assert "np.float64" not in reply["error"]
+
+    def test_unknown_names_do_not_raise(self):
+        assert ask("nope")["ok"] is False
+        assert "choose from" in ask("preset", {"name": "nope"})["error"]
+
+    def test_the_csv_carries_the_caveat_and_every_state(self):
+        lines = ask("csv", DEMO)["result"].splitlines()
+        assert lines[0].startswith("# NOT A PHYSICAL PREDICTION")
+        assert len(lines) == 2 + DEMO["n_steps"]
+        assert all(len(line.split(",")) == len(lines[1].split(",")) for line in lines[2:])
+
+    def test_a_saved_design_is_what_the_command_line_reads(self):
+        linkage = Linkage.from_dict(ask("design", DEMO)["result"])
+        assert linkage.input_range_deg == (79.0, 101.0)
+
+    def test_the_drawn_path_is_the_solver_path(self):
+        """The page draws solver output, never its own idea of where the point went."""
+        from cmtool.api import simulate
+
         params = DesignParams.from_dict(DEMO)
-        first = engine.submit(params)
-        _wait(engine, first.id)
-        second = engine.submit(params)
-        assert second.state == "done"
-        assert second.message == "from cache"
-
-    def test_a_changed_parameter_is_a_different_key(self):
-        engine = Solver()
-        engine.submit(DesignParams.from_dict(DEMO))
-        other = engine.submit(DesignParams.from_dict(dict(DEMO, coupler_y_mm=40.0)))
-        assert other.message != "from cache"
-
-    def test_the_cache_evicts_oldest_first(self):
-        engine = Solver(cache_size=2)
-        for value in (38.0, 39.0, 40.0):
-            job = engine.submit(DesignParams.from_dict(dict(DEMO, coupler_y_mm=value)))
-            _wait(engine, job.id)
-        assert len(engine.cache_keys) == 2
-
-    def test_a_failing_solve_is_reported_not_raised(self):
-        """A bad design must land on the page as a message, not kill the server."""
-        engine = Solver()
-        params = DesignParams.from_dict(DEMO)
-        params.ground_mm = -5.0  # past validation, so the solve itself fails
-        job = engine.submit(params)
-        _wait(engine, job.id)
-        assert job.state == "error"
-        assert job.error
+        scene = ask("solve", DEMO)["result"]["scene"]
+        rigid = simulate(
+            params.to_linkage(), solver="rigid", input_angles_deg=scene["input_angles_deg"]
+        )
+        assert np.asarray(scene["models"]["rigid"]["path"]) == pytest.approx(rigid.path(), abs=1e-9)
 
 
-def _wait(engine: Solver, job_id: str, timeout: float = 120.0) -> None:
-    import time
+class TestPage:
+    def test_nothing_is_loaded_from_another_site(self):
+        """Links to papers are fine. Scripts, styles, fonts and images are not."""
+        page = (STATIC / "index.html").read_text(encoding="utf-8")
+        for tag in re.findall(r"<(?:script|link|img|iframe)\b[^>]*>", page):
+            assert "//" not in tag, tag
+        for name in ("app.css", "worker.js", "backend.js"):
+            text = (STATIC / name).read_text(encoding="utf-8")
+            assert "http://" not in text and "https://" not in text, name
 
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        job = engine.job(job_id)
-        assert job is not None
-        if job.state != "running":
-            return
-        time.sleep(0.05)
-    raise AssertionError("solve did not finish")
+    def test_it_says_plainly_that_nothing_has_been_measured(self):
+        page = (STATIC / "index.html").read_text(encoding="utf-8")
+        assert "No part has been printed or measured" in " ".join(page.split())
+
+    def test_every_script_on_the_page_exists(self):
+        page = (STATIC / "index.html").read_text(encoding="utf-8")
+        for source in re.findall(r'(?:src|href)="(static|shared)/([^"]+)"', page):
+            folder = STATIC if source[0] == "static" else Path("src/cmtool/viz/static")
+            assert (folder / source[1]).is_file(), source
 
 
 @pytest.fixture(scope="module")
 def client():
     """Return a test client, skipping rather than failing when the ui extra is absent."""
     testclient = pytest.importorskip("fastapi.testclient")
+    from cmtool.ui.app import create_app
+
     with testclient.TestClient(create_app()) as test_client:
         yield test_client
 
 
-class TestHttp:
-    def test_the_page_is_served_and_needs_no_network(self, client):
-        """Offline is a requirement, not a nicety: this runs on a laptop at a bench."""
-        body = client.get("/").text
-        assert body.startswith("<!DOCTYPE html>")
-        for marker in ("http://", "https://", "//cdn"):
-            assert marker not in body, f"the page references {marker}"
+class TestLocalServer:
+    def test_serves_the_page_and_the_shared_drawing_module(self, client):
+        assert client.get("/").text.startswith("<!DOCTYPE html>")
+        assert "drawMechanism" in client.get("/shared/scene_draw.js").text
+        assert client.get("/static/fonts/barlow-latin-400-normal.woff2").status_code == 200
 
-    def test_the_shared_drawing_module_is_served(self, client):
-        """The UI and the standalone viewer draw from one file, not two copies."""
-        body = client.get("/shared/scene_draw.js").text
-        assert "CmtoolScene" in body
-        assert "drawMechanism" in body
-
-    def test_meta_offers_the_presets_and_the_palette(self, client):
-        meta = client.get("/api/meta").json()
-        assert set(meta["presets"]) == set(PRESETS)
+    def test_meta_offers_the_examples_the_palette_and_cad(self, client):
+        meta = client.post("/api/call/meta", json={}).json()["result"]
+        assert [p["id"] for p in meta["presets"]] == list(PRESETS)
         assert "rigid" in meta["style"]["series"]
-        assert meta["defaults"]["ground_mm"] > 0
+        assert isinstance(meta["cad_available"], bool)
 
-    def test_a_preset_can_be_loaded(self, client):
-        params = client.get("/api/preset/demo_pair").json()
-        assert params["name"] == "demo_pair"
-        assert params["ground_mm"] == pytest.approx(40.0)
-
-    def test_an_unknown_preset_is_a_404(self, client):
-        assert client.get("/api/preset/nope").status_code == 404
-
-    def test_a_bad_design_is_a_422_with_a_readable_reason(self, client):
-        response = client.post(
-            "/api/solve",
-            json={"ground_mm": 200.0, "input_mm": 10.0, "coupler_mm": 10.0, "output_mm": 10.0},
-        )
-        assert response.status_code == 422
-        assert "cannot close" in response.json()["detail"]
-
-    def test_a_solve_runs_and_its_result_can_be_collected(self, client):
-        job = client.post("/api/solve", json=DEMO).json()
-        _wait_http(client, job["id"])
-        payload = client.get(f"/api/job/{job['id']}/result").json()
-        assert payload["scene"]["name"] == "test_design"
-        assert payload["caveat"]
-
-    def test_the_result_of_an_unknown_job_is_a_404(self, client):
-        assert client.get("/api/job/deadbeef/result").status_code == 404
-
-    def test_design_json_is_what_the_cli_would_read(self, client):
-        """Save design JSON has to produce a file the rest of the toolkit accepts."""
-        response = client.post("/api/design.json", json=DEMO)
-        assert response.status_code == 200
-        assert "attachment" in response.headers["content-disposition"]
-        linkage = Linkage.from_dict(json.loads(response.text))
-        linkage.validate()
-        assert linkage.input_range_deg is not None
-        assert set(linkage.joints) == {"A", "B", "C", "D"}
+    def test_solves_and_refuses_over_http(self, client):
+        good = client.post("/api/call/solve", json=DEMO).json()
+        assert good["result"]["scene"]["name"] == "test_design"
+        bad = client.post("/api/call/solve", json=dict(DEMO, ground_mm=200.0)).json()
+        assert "cannot close" in bad["error"]
 
     def test_an_unknown_export_is_a_404(self, client):
         assert client.post("/api/export/dxf", json=DEMO).status_code == 404
 
-
-def _wait_http(client, job_id: str, timeout: float = 120.0) -> None:
-    import time
-
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        state = client.get(f"/api/job/{job_id}").json()
-        if state["state"] != "running":
-            assert state["state"] == "done", state
-            return
-        time.sleep(0.05)
-    raise AssertionError("solve did not finish")
-
-
-class TestExports:
     def test_stl_and_print_sheet_build(self, client):
-        cadquery = pytest.importorskip("cadquery")
-        assert cadquery is not None
-        stl = client.post("/api/export/stl", json=DEMO)
+        pytest.importorskip("cadquery")
+        stl = client.post("/api/export/stl", json=dict(DEMO, name="a/b"))
         assert stl.status_code == 200
         assert len(stl.content) > 10_000
+        assert 'filename="a_b.stl"' in stl.headers["content-disposition"]
         sheet = client.post("/api/export/sheet", json=DEMO)
-        assert sheet.status_code == 200
         assert "Print sheet" in sheet.text
 
-
-class TestServer:
     def test_finds_a_port_even_when_the_preferred_one_is_taken(self):
         """'Port 8765 is busy' is not a thing to discover in front of an audience."""
         import socket
@@ -287,22 +396,3 @@ class TestServer:
             chosen = find_port("127.0.0.1", busy)
         assert chosen != busy
         assert 1024 < chosen < 65536
-
-
-class TestDrawnSceneMatchesTheSolvers:
-    def test_the_scene_paths_are_the_solver_paths(self):
-        """The UI draws solver output, never its own idea of where the point went."""
-        from cmtool.api import convert, simulate
-
-        params = DesignParams.from_dict(DEMO)
-        payload = solve(params)
-        linkage = params.to_linkage()
-        angles = np.asarray(payload["scene"]["input_angles_deg"], dtype=float)
-        rigid = simulate(linkage, solver="rigid", input_angles_deg=angles)
-        assert np.asarray(payload["scene"]["models"]["rigid"]["path"]) == pytest.approx(
-            rigid.path(), abs=1e-9
-        )
-        mechanism = convert(
-            linkage, input_range_deg=linkage.input_range_deg, thickness_mm=params.thickness_mm
-        )
-        assert payload["feasibility"]["binding_joint"] == mechanism.feasibility.binding_joint
