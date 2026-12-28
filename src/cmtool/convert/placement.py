@@ -8,12 +8,10 @@ consumers need it and only one of them builds solids:
 * :mod:`cmtool.viz` draws them.
 
 **Pivot matching means the model's characteristic pivot lands on the original
-rigid joint** -- not the flexure's midpoint. Those are the same point only for
-the small-length model, whose pivot happens to be at the centre. A long segment
-pivots at ``(1 - gamma) L`` from its root, so the strip sits asymmetrically about
-the joint and most of it lies on the far side. Centring a long segment would put
-its pivot roughly ``0.24 L`` from where the kinematics assume it is
-(``docs/physics.md`` section 6).
+rigid joint.** That is the point one body turns about relative to the other: the
+flexure's centre for the small-length model, and ``1 - gamma / c_theta`` = 0.516 of
+the way along for a long segment, so in practice the strip is centred on the joint
+to within 0.02 L (``docs/physics.md`` sections 5 and 6).
 """
 
 from __future__ import annotations

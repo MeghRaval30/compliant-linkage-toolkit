@@ -1153,15 +1153,17 @@ def prbm_study_cmd(
     table = Table(title="PRBM constants fitted to the beam FEA")
     table.add_column("load ratio P*L/M", justify="right")
     table.add_column("gamma", justify="right")
-    table.add_column("pivot from root", justify="right")
-    table.add_column("K / (EI/L)", justify="right")
+    table.add_column("K per rad of Theta / (EI/L)", justify="right")
+    table.add_column("joint pivot from root / L", justify="right")
+    table.add_column("joint K / (EI/L)", justify="right")
     table.add_column("fit rms / L", justify="right")
     for fit in fits:
         table.add_row(
             f"{fit.load_ratio:.2f}",
             f"{fit.gamma:.4f}",
-            f"{fit.pivot_fraction:.4f}",
             f"{fit.stiffness_multiple:.4f}",
+            f"{fit.joint_pivot_fraction:.4f}",
+            f"{fit.joint_stiffness_multiple:.4f}",
             f"{fit.fit_rms_over_length:.2e}",
         )
     console.print(table)

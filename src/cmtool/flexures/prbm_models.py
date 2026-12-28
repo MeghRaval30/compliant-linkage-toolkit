@@ -22,10 +22,29 @@ the rigid link is then too short to reach the tip at all.
 
 **The stiffness formula differs by loading case.** End force uses
 ``K = gamma * K_Theta * E I / L``; end moment uses ``K = K_Theta * E I / L``, with
-no ``gamma``. Multiplying the two end-moment constants together gives ~1.11, which
-looks as though it would erase the stiffness step at the model boundary. It does
-not: the correct end-moment stiffness is ~1.50 E I / L, so the step falls from
-2.25x to 1.52x.
+no ``gamma``.
+
+**Howell's angle is not the joint's angle.** Both formulas above give moment per
+radian of ``Theta``, the rotation of the fictitious rigid link ``gamma L``. A
+flexure used as a *joint* is clamped to a body at each end, so what the mechanism
+sees is the rotation of one body relative to the other: the flexure's end slope
+``theta_0 = c_theta * Theta``, with ``c_theta`` Howell's parametric angle
+coefficient. Everything this module hands to the rest of the toolkit is therefore
+converted to ``theta_0``:
+
+* the body turns about the point ``(gamma / c_theta) L`` back from the tip, so the
+  pivot is at ``1 - gamma / c_theta`` from the root;
+* an end moment is a pure couple, the same about any point: ``K = K_Theta / c_theta``;
+* an end force has a moment that depends on where the pivot is, which has moved by
+  ``1 / c_theta`` as well: ``K = gamma K_Theta / c_theta**2``.
+
+For the end-moment case that gives a pivot at 0.516 L and ``K = 1.000 E I / L``,
+which is what elementary beam theory says exactly (``theta_0 = M L / E I``, turning
+about the middle), so there is **no stiffness step** where the two models meet.
+
+Until December 2026 this module used ``Theta`` values against ``theta_0``. That
+overstated input torque by 51-69% on the pilot designs and placed each flexure
+about 0.24 L off its pivot; see ``docs/physics.md`` section 5.
 
 The length ratio ``L_flexure / L_link`` is **metadata, not a filter**. Designs past
 the small-length limit are kept deliberately: Phase C's fidelity map is a map of
@@ -171,20 +190,45 @@ class LongSegmentModel:
             raise ConfigError(f"unknown stiffness formula {formula!r} for {self.name}")
         return formula
 
-    def characteristic_pivot_fraction(self, provenance: Provenance | None = None) -> float:
-        """Return ``1 - gamma``: the pivot sits that far from the flexure root.
+    def angle_coefficient(self, provenance: Provenance | None = None) -> float:
+        """Parametric angle coefficient ``c_theta = theta_0 / Theta``."""
+        return quantity(_config(), self._entry("angle_coefficient"), prefix="prbm").get(provenance)
+
+    def howell_pivot_fraction(self, provenance: Provenance | None = None) -> float:
+        """Return ``1 - gamma``: where Howell's fictitious rigid link is pinned.
 
         Not ``gamma``. The rigid link of length ``gamma L`` runs from the pivot to
         the tip, so the pivot is ``(1 - gamma) L`` back from the root.
         """
         return 1.0 - self.gamma(provenance)
 
-    def stiffness_multiple(self, provenance: Provenance | None = None) -> float:
-        """``K`` as a multiple of ``E I / L``, per this variant's stiffness formula."""
+    def characteristic_pivot_fraction(self, provenance: Provenance | None = None) -> float:
+        """Return ``1 - gamma / c_theta``: the point the attached *body* turns about.
+
+        The tip moves sideways by ``gamma L Theta`` while the body clamped to it
+        turns by ``c_theta Theta``, so the body's centre of rotation is
+        ``(gamma / c_theta) L`` back from the tip.
+        """
+        return 1.0 - self.gamma(provenance) / self.angle_coefficient(provenance)
+
+    def howell_stiffness_multiple(self, provenance: Provenance | None = None) -> float:
+        """``K`` per radian of Howell's ``Theta``, as a multiple of ``E I / L``.
+
+        This is the textbook number. It is **not** the stiffness of a joint; see
+        :meth:`stiffness_multiple`.
+        """
         k_theta = self.stiffness_coefficient(provenance)
         if self.stiffness_formula() == "gamma_k_theta_ei_over_l":
             return self.gamma(provenance) * k_theta
         return k_theta
+
+    def stiffness_multiple(self, provenance: Provenance | None = None) -> float:
+        """``K`` per radian of *joint* rotation, as a multiple of ``E I / L``."""
+        c_theta = self.angle_coefficient(provenance)
+        per_theta = self.howell_stiffness_multiple(provenance)
+        if self.stiffness_formula() == "gamma_k_theta_ei_over_l":
+            return per_theta / c_theta**2
+        return per_theta / c_theta
 
     def stiffness_nmm_per_rad(
         self,
@@ -245,8 +289,7 @@ def stiffness_step_at_boundary(provenance: Provenance | None = None) -> float:
     """Ratio of long-segment to small-length stiffness at the model switch.
 
     Physical stiffness is continuous, so a value far from 1.0 marks a region where
-    neither model can be trusted. About 2.25 for the end-force variant and 1.52
-    for end-moment.
+    neither model can be trusted. It is 1.00 for the end-moment variant in use.
     """
     return active_long_segment_model().stiffness_multiple(provenance)
 

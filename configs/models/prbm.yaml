@@ -10,10 +10,9 @@
 #   end force   K = gamma * K_Theta * E I / L
 #   end moment  K = K_Theta * E I / L            (no gamma)
 #
-# Multiplying gamma by K_Theta for the moment case gives ~1.11, which looks like it
-# would almost erase the stiffness step at the model boundary. It does not: the
-# correct end-moment stiffness is ~1.50 E I / L, so the step falls from 2.25x to
-# 1.50x rather than to 1.0x. See docs/physics.md section 5.
+# BOTH ARE PER RADIAN OF HOWELL'S ANGLE Theta, not of the joint's rotation. A joint
+# turns through the end slope theta_0 = c_theta * Theta, so the code divides by
+# c_theta (angle_coefficient below). See docs/physics.md section 5.
 #
 # The end-moment values here were checked INDEPENDENTLY, not merely cited. A
 # cantilever under a pure end moment bends to uniform curvature, so its exact tip
@@ -103,7 +102,11 @@ long_segment:
         status: literature
         source: "Howell (2001), ch. 5: stiffness coefficient K_Theta for a transverse end force."
         note: "VERIFY together with gamma."
-      stiffness_multiple_of_ei_over_l: 2.2525
+      angle_coefficient:
+        value: 1.24
+        status: literature
+        source: "Howell (2001), ch. 5: parametric angle coefficient c_theta (theta_0 = c_theta * Theta), transverse end force."
+        note: "VERIFY together with gamma. Small-deflection beam theory gives 1.5 * gamma = 1.275."
 
     end_moment:
       description: "Cantilever with a pure moment at the free end; bends to a circular arc."
@@ -124,7 +127,13 @@ long_segment:
           Independently corroborated: the exact arc gives K_Theta = 3/2 exactly in the
           small-angle limit (M = EI*theta/L and Theta = theta/(2*gamma) with
           gamma = 3/4). Note this variant does NOT multiply by gamma.
-      stiffness_multiple_of_ei_over_l: 1.5164
+      angle_coefficient:
+        value: 1.5164
+        status: literature
+        source: "Howell (2001), ch. 5: parametric angle coefficient c_theta (theta_0 = c_theta * Theta), end moment."
+        note: |
+          Converts Howell's angle to the end slope, which is what a JOINT turns through.
+          K_Theta / c_theta = 1 exactly, as M = E I theta_0 / L requires.
 
 verification:
   verified_against_fea: true
@@ -146,14 +155,15 @@ verification:
     end_moment_stiffness_coefficient: true
     end_force_gamma: false
     end_force_stiffness_coefficient: false
-  stiffness_step_at_model_boundary:
-    with_end_moment_variant: 1.5164
-    with_end_force_variant: 2.2525
+  joint_rotation_correction:
+    date: "2026-12-28"
     note: |
-      Ratio of long-segment to small-length stiffness where the models switch.
-      Physical stiffness is continuous, so neither model is reliable near the
-      threshold. Choosing the end-moment variant reduces the step from 2.25x to
-      1.52x -- a real improvement, but it does not remove it.
+      The constants above relate moment to Howell's pseudo-rigid-body angle Theta. A
+      flexure used as a joint turns through its end slope theta_0 = c_theta * Theta.
+      The toolkit used to apply K_Theta against theta_0, which overstated torque by
+      about c_theta = 1.52 and put the pivot at 0.265 L instead of about 0.5 L. With the
+      conversion there is no stiffness step where the two models meet, and the PRBM and
+      beam FEA agree within 3 percent on peak torque for every bundled design.
 
 geometry:
   # A flexure is a necked-down section of a link, so it cannot occupy the whole

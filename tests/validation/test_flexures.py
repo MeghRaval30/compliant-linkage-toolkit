@@ -15,13 +15,14 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from cmtool import Linkage, convert, fit_input_arc, simulate
 from cmtool.convert.limits import (
     max_bend_deg,
     min_link_length_for_excursion_mm,
     required_link_length_mm,
 )
 from cmtool.flexures import FLEXURES, FlexureGeometry
-from cmtool.flexures.prbm_models import PRBM_MODELS
+from cmtool.flexures.prbm_models import PRBM_MODELS, stiffness_step_at_boundary
 from cmtool.flexures.slfp import SmallLengthFlexuralPivot, prbm_validity
 
 pytestmark = pytest.mark.validation
@@ -166,16 +167,8 @@ class TestPrbmValidity:
         moment = PRBM_MODELS.get("long_segment_end_moment")
         assert force.stiffness_formula() == "gamma_k_theta_ei_over_l"
         assert moment.stiffness_formula() == "k_theta_ei_over_l"
-        assert force.stiffness_multiple() == pytest.approx(0.85 * 2.65, rel=1e-9)
-        assert moment.stiffness_multiple() == pytest.approx(1.5164, rel=1e-9)
-
-    def test_choosing_end_moment_shrinks_the_boundary_step(self):
-        """2.25x with the end-force variant, 1.52x with end-moment. Smaller, not gone."""
-        force = PRBM_MODELS.get("long_segment_end_force").stiffness_multiple()
-        moment = PRBM_MODELS.get("long_segment_end_moment").stiffness_multiple()
-        assert force == pytest.approx(2.2525, rel=1e-6)
-        assert moment == pytest.approx(1.5164, rel=1e-6)
-        assert 1.0 < moment < force
+        assert force.howell_stiffness_multiple() == pytest.approx(0.85 * 2.65, rel=1e-9)
+        assert moment.howell_stiffness_multiple() == pytest.approx(1.5164, rel=1e-9)
 
     def test_stiffness_scales_with_the_variant_multiple(self):
         geom = FlexureGeometry(thickness_mm=0.6, length_mm=8.0, width_mm=6.0)
@@ -188,10 +181,11 @@ class TestPrbmValidity:
             assert ratio == pytest.approx(model.stiffness_multiple(), rel=1e-9)
 
     def test_boundary_region_is_flagged(self):
-        """Neither model is trustworthy where they disagree by 2.25x."""
+        """Recorded as metadata; it is no longer a warning, because nothing jumps there."""
         geom = FlexureGeometry(thickness_mm=0.6, length_mm=8.6, width_mm=6.0)
         assert prbm_validity(geom, 80.0, 0.2).near_model_boundary
         assert not prbm_validity(geom, 300.0, 0.2).near_model_boundary
+        assert not any("caution" in n for n in prbm_validity(geom, 80.0, 0.2).notes())
 
     @pytest.mark.parametrize(
         ("variant", "gamma"),
@@ -200,7 +194,7 @@ class TestPrbmValidity:
     def test_long_segment_pivot_is_one_minus_gamma(self, variant, gamma):
         """Not gamma. The rigid link gamma*L runs from the pivot to the tip."""
         model = PRBM_MODELS.get(variant)
-        assert model.characteristic_pivot_fraction() == pytest.approx(1.0 - gamma, abs=1e-9)
+        assert model.howell_pivot_fraction() == pytest.approx(1.0 - gamma, abs=1e-9)
 
     def test_small_length_pivot_is_the_centre(self):
         assert PRBM_MODELS.get("small_length").characteristic_pivot_fraction() == pytest.approx(0.5)
@@ -268,3 +262,56 @@ class TestDesignLimits:
     def test_non_positive_inputs_refused(self, bad):
         with pytest.raises(ValueError, match="must be positive"):
             max_bend_deg(bad, 0.6, 0.01)
+
+
+class TestStiffnessIsPerJointRotation:
+    """A joint turns through the flexure's END SLOPE, not Howell's pseudo-rigid-body angle.
+
+    Howell's constants relate moment to ``Theta``, the angle of the fictitious rigid
+    link. A flexure used as a *joint* is clamped to a body at each end, so the relative
+    rotation of those bodies is the end slope ``theta_0 = c_theta * Theta``. Using
+    ``K_Theta`` against ``theta_0`` overstates torque by ``c_theta``, about 1.52, and
+    puts the pivot near the root instead of near the middle.
+
+    The references below are elementary beam theory, not stored output.
+    """
+
+    GEOM = FlexureGeometry(thickness_mm=0.6, length_mm=8.0, width_mm=6.0)
+
+    def test_end_moment_stiffness_is_ei_over_l(self):
+        """``theta_0 = M L / (E I)`` exactly, at any rotation."""
+        model = PRBM_MODELS.get("long_segment_end_moment")
+        assert model.stiffness_multiple() == pytest.approx(1.0, rel=0.01)
+
+    def test_end_moment_body_turns_about_the_middle(self):
+        """Tip deflection over tip slope is ``L/2`` under a pure moment."""
+        model = PRBM_MODELS.get("long_segment_end_moment")
+        assert model.characteristic_pivot_fraction() == pytest.approx(0.5, abs=0.02)
+
+    def test_end_force_limit_matches_linear_beam_theory(self):
+        """Tip force: deflection/slope = 2L/3, and moment about that point / slope = 4/3 EI/L.
+
+        Howell's constants are fitted over a large range of deflection, so they are
+        only expected to land near the small-deflection values.
+        """
+        model = PRBM_MODELS.get("long_segment_end_force")
+        assert model.characteristic_pivot_fraction() == pytest.approx(1.0 / 3.0, abs=0.03)
+        assert model.stiffness_multiple() == pytest.approx(4.0 / 3.0, rel=0.12)
+
+    def test_no_stiffness_jump_where_the_models_meet(self):
+        """Physical stiffness is continuous, and with the right angle so is the model."""
+        assert stiffness_step_at_boundary() == pytest.approx(1.0, rel=0.01)
+
+    @pytest.mark.filterwarnings("ignore::cmtool.core.quantities.ProvisionalDataWarning")
+    @pytest.mark.parametrize("design", ["fb_02_0052", "fb_02_0090", "fb_02_0203", "demo_pair"])
+    def test_prbm_and_beam_fea_agree_on_torque_and_path(self, design):
+        """The regression that hid the error: two models of one part, 51-69% apart."""
+        mech = Linkage.from_json(f"examples/designs/{design}.json")
+        arc = fit_input_arc(mech, max_joint_excursion_deg=22.0)
+        cm = convert(mech, input_range_deg=arc.input_range_deg)
+        prbm = simulate(cm, solver="prbm", n_steps=21)
+        fea = simulate(cm, solver="beam_fea", n_steps=21)
+        ratio = np.abs(prbm.input_torque_nmm).max() / np.abs(fea.input_torque_nmm).max()
+        assert ratio == pytest.approx(1.0, abs=0.05)
+        gap = np.linalg.norm(prbm.path() - fea.path(), axis=1)
+        assert gap.mean() < 0.1

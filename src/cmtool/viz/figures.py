@@ -1214,13 +1214,16 @@ def fig_prbm_variant(
     not share a stiffness formula**. Which one a flexure joint needs is an
     empirical question; this is the answer, fitted across tip-load ratios.
 
-    Two panels rather than two y-axes: gamma is dimensionless and K is in units
+    Both quantities are per radian of *joint* rotation (the end slope), not of
+    Howell's pseudo-rigid-body angle; see :mod:`cmtool.flexures.prbm_models`.
+
+    Two panels rather than two y-axes: the pivot is dimensionless and K is in units
     of EI/L, and a dual-axis plot of them would invite a comparison that means
     nothing.
 
     Note on provenance: unlike every other figure here, this one carries **no
     placeholder caveat**, and that is not an oversight. Both fitted constants are
-    dimensionless -- gamma is geometric and the stiffness is reported as a
+    dimensionless -- the pivot is geometric and the stiffness is reported as a
     multiple of EI/L -- so the modulus cancels and no config quantity enters. It
     is a physical result today.
     """
@@ -1240,12 +1243,17 @@ def fig_prbm_variant(
         left, right = figure.subplots(1, 2)
     x = np.array([f.load_ratio for f in fitted])
     panels = (
-        (left, np.array([f.gamma for f in fitted]), "gamma", "gamma"),
+        (
+            left,
+            np.array([f.joint_pivot_fraction for f in fitted]),
+            "pivot from root / L",
+            "joint_pivot_fraction",
+        ),
         (
             right,
-            np.array([f.stiffness_multiple for f in fitted]),
-            "K / (EI/L)",
-            "stiffness_multiple",
+            np.array([f.joint_stiffness_multiple for f in fitted]),
+            "joint K / (EI/L)",
+            "joint_stiffness_multiple",
         ),
     )
     references: dict[str, dict[str, float]] = {}
@@ -1266,7 +1274,11 @@ def fig_prbm_variant(
         ):
             model = PRBM_MODELS.get(f"long_segment_{variant}")
             assert isinstance(model, LongSegmentModel)
-            reference = model.gamma() if attribute == "gamma" else model.stiffness_multiple()
+            reference = (
+                model.characteristic_pivot_fraction()
+                if attribute == "joint_pivot_fraction"
+                else model.stiffness_multiple()
+            )
             references.setdefault(variant, {})[attribute] = float(reference)
             axes.axhline(
                 reference,
@@ -1301,8 +1313,8 @@ def fig_prbm_variant(
 
     joint = next(f for f in fitted if abs(f.load_ratio - JOINT_LOAD_RATIO) < 1e-9)
     errors = {
-        variant: abs(values["stiffness_multiple"] - joint.stiffness_multiple)
-        / joint.stiffness_multiple
+        variant: abs(values["joint_stiffness_multiple"] - joint.joint_stiffness_multiple)
+        / joint.joint_stiffness_multiple
         for variant, values in references.items()
     }
     best = min(errors, key=lambda v: errors[v])
@@ -1326,8 +1338,9 @@ def fig_prbm_variant(
     )
 
     caption = [
-        f"At lambda = {JOINT_LOAD_RATIO} the beam FEA gives gamma = {joint.gamma:.4f} and "
-        f"K = {joint.stiffness_multiple:.4f} EI/L. The {best.replace('_', '-')} variant is "
+        f"Per radian of joint rotation: at lambda = {JOINT_LOAD_RATIO} the beam FEA gives a "
+        f"pivot at {joint.joint_pivot_fraction:.3f} L and "
+        f"K = {joint.joint_stiffness_multiple:.4f} EI/L. The {best.replace('_', '-')} variant is "
         f"within {errors[best] * 100:.1f}% on stiffness; the other is off by "
         f"{max(errors.values()) * 100:.0f}%.",
         "Why lambda ~ 0.1 is the joint's own ratio: under no external load the only forces "
