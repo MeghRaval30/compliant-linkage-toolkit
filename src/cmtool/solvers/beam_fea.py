@@ -50,7 +50,13 @@ from cmtool.core.provenance import Provenance
 from cmtool.core.units import FloatArray, rotation_matrix, wrap_to_pi
 from cmtool.materials.loader import Printer
 from cmtool.solvers.base import SOLVERS, MechanismState, SimulationResult
-from cmtool.solvers.beam import BeamModel, BeamSection, solve
+from cmtool.solvers.beam import (
+    BeamModel,
+    BeamSection,
+    ConvergenceError,
+    SolveOutcome,
+    solve,
+)
 
 #: Beam elements per flexure. Convergence is second order, and the validation
 #: sweep shows 8 elements already gives sub-1e-3 L accuracy on a bent cantilever.
@@ -310,6 +316,19 @@ class DeformedShape:
         return np.asarray(points, dtype=float)
 
 
+def _solve_with_smaller_steps(
+    model: BeamModel, *, steps: int, retries: int = 2, **kwargs: Any
+) -> SolveOutcome:
+    """Run :func:`solve`, cutting the load step by four when Newton loses its basin."""
+    for attempt in range(retries + 1):
+        try:
+            return solve(model, steps=steps * 4**attempt, **kwargs)
+        except ConvergenceError:
+            if attempt == retries:
+                raise
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
 class BeamFeaSolver:
     """Nonlinear beam FEA of a compliant mechanism over a prescribed input arc."""
 
@@ -370,7 +389,9 @@ class BeamFeaSolver:
         )
         provenance.merge(mechanism.provenance)
 
-        printer = Printer.load(mechanism.printer_name)
+        part_thickness = mechanism.diagnostics.get("width_mm")
+        if part_thickness is None:
+            part_thickness = Printer.load(mechanism.printer_name).part_thickness_mm(provenance)
         modulus = float(mechanism.diagnostics.get("youngs_modulus_MPa") or 0.0)
         if modulus <= 0.0:
             from cmtool.materials.loader import Material
@@ -380,7 +401,7 @@ class BeamFeaSolver:
         mesh = BeamMesh(
             mechanism,
             link_width_mm=link_width_mm,
-            part_thickness_mm=printer.part_thickness_mm(provenance),
+            part_thickness_mm=float(part_thickness),
             youngs_modulus_mpa=modulus,
             flexure_elements=flexure_elements,
             link_elements=link_elements,
@@ -405,7 +426,7 @@ class BeamFeaSolver:
             target = float(wrap_to_pi(angle - reference))
             increment = abs(target - previous_target)
             steps = max(1, math.ceil(math.degrees(increment) / max(step_deg, 1e-6)))
-            outcome = solve(
+            outcome = _solve_with_smaller_steps(
                 mesh.model,
                 fixed_dofs=fixed,
                 prescribed_dofs={rotation_dof: target},

@@ -16,6 +16,7 @@ import numpy as np
 import numpy.typing as npt
 
 FloatArray = npt.NDArray[np.float64]
+IntArray = npt.NDArray[np.int64]
 #: An image of any dtype. OpenCV returns uint8 and generic numeric arrays, so
 #: image plumbing must not be typed as strictly float64.
 ImageArray = npt.NDArray[Any]
