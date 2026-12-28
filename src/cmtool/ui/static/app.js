@@ -531,6 +531,7 @@
     showJoints();
     draw();
     charts();
+    reachTables();
   }
 
   function showVerdict() {
@@ -583,6 +584,19 @@
     $(id).innerHTML = html + "</tbody>";
   }
 
+  /* A table wider than the screen scrolls sideways; let the keyboard reach it too. */
+  function reachTables() {
+    Array.prototype.forEach.call(document.querySelectorAll(".scroll"), function (box_) {
+      if (box_.scrollWidth > box_.clientWidth + 1) {
+        box_.setAttribute("tabindex", "0");
+        box_.setAttribute("role", "group");
+        box_.setAttribute("aria-label", "Table, scrolls sideways");
+      } else {
+        ["tabindex", "role", "aria-label"].forEach(function (a) { box_.removeAttribute(a); });
+      }
+    });
+  }
+
   function showComparison() {
     var c = active().comparison;
     var p = c.prbm, b = c.fea;
@@ -592,7 +606,7 @@
       var d = 100 * (p[key] / b[key] - 1);
       return (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1) + "%";
     };
-    table("compare", ["", "Pseudo-rigid-body", "Beam model", "Difference"], [
+    table("compare", ["Quantity", "Pseudo-rigid-body", "Beam model", "Difference"], [
       { cells: ["Peak input torque", p.peak_torque_nmm.toFixed(1) + " N·mm", b ? b.peak_torque_nmm.toFixed(1) + " N·mm" : wait, gap("peak_torque_nmm")] },
       { cells: ["Peak strain", (p.peak_strain * 100).toFixed(2) + "%, joint " + p.peak_strain_joint,
         b ? (b.peak_strain * 100).toFixed(2) + "%, joint " + b.peak_strain_joint : wait, gap("peak_strain")] },
@@ -700,7 +714,7 @@
     var data = j.at[flexView.at];
     var stiff = flexView.kind === "stiffness";
     var rows = stiff ? ["Force along x (N)", "Force along y (N)", "Moment (N·mm)"] : ["Moves along x (mm)", "Moves along y (mm)", "Turns (rad)"];
-    var head = stiff ? ["", "per mm along x", "per mm along y", "per rad of turn"] : ["", "per N along x", "per N along y", "per N·mm of moment"];
+    var head = stiff ? ["Load needed", "per mm along x", "per mm along y", "per rad of turn"] : ["The end", "per N along x", "per N along y", "per N·mm of moment"];
     table("matrix", head, data[flexView.kind].map(function (line, r) {
       return { cells: [rows[r]].concat(line.map(sci)) };
     }));
@@ -714,6 +728,7 @@
       "The beam solver, loaded separately, gives the same numbers to " + (worst < 1e-9 ? "better than one part in a billion" : (worst * 100).toPrecision(2) + "%") +
       ". It holds near the printed shape only: after a few degrees of bending, use the beam model above.";
     sketch(j);
+    reachTables();
   }
 
   function sketch(j) {
@@ -768,6 +783,7 @@
         c.notes.map(function (n) { return "<li>" + escapeHtml(n) + "</li>"; }).join("") +
         (c.missing.length ? "<li>Not given in the paper, or not available to us: " + escapeHtml(c.missing.join("; ")) + ".</li>" : "") + "</ul></details>";
     }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll(".case"), function (d) { d.addEventListener("toggle", reachTables); });
   }
 
   function showReferences() {
@@ -898,7 +914,7 @@
     $("play").addEventListener("click", function () { if (playing) pause(); else play(); });
     $("slider").addEventListener("input", function () { pause(); position = Number(this.value); draw(); crosshairs(); });
     $("controls").addEventListener("submit", function (e) { e.preventDefault(); });
-    var redraw = function () { fit(); draw(); crosshairs(); if (active()) showKey(); };
+    var redraw = function () { fit(); draw(); crosshairs(); if (active()) showKey(); reachTables(); };
     window.addEventListener("resize", redraw);
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
 
