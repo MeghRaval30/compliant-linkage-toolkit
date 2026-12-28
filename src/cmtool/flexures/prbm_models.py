@@ -38,9 +38,14 @@ converted to ``theta_0``:
 * an end force has a moment that depends on where the pivot is, which has moved by
   ``1 / c_theta`` as well: ``K = gamma K_Theta / c_theta**2``.
 
-For the end-moment case that gives a pivot at 0.516 L and ``K = 1.000 E I / L``,
-which is what elementary beam theory says exactly (``theta_0 = M L / E I``, turning
-about the middle), so there is **no stiffness step** where the two models meet.
+For the end-moment case that gives a pivot at 0.516 L and ``K = 1.000 E I / L``.
+Elementary beam theory gives the same thing exactly, without fitted constants:
+``theta_0 = M L / E I``, turning about the middle, 0.5 L. Howell's 0.516 is the price
+of constants fitted out to large angles, and that 0.016 L would shift the coupler
+path by more than the real difference between the models. So the model applied to a
+long flexure in a mechanism is ``long_segment_joint``, the exact form, and Howell's
+two variants stay registered for comparison and for ``cmtool prbm-study``. There is
+**no step** in stiffness or pivot where the small-length and long models meet.
 
 Until December 2026 this module used ``Theta`` values against ``theta_0``. That
 overstated input torque by 51-69% on the pilot designs and placed each flexure
@@ -246,7 +251,50 @@ class LongSegmentModel:
         return quantity(_config(), "long_segment.max_angle_deg", prefix="prbm").get(provenance)
 
 
+@dataclass(frozen=True)
+class LongSegmentJointModel:
+    """A longer flexure used as a joint: pin at the middle with ``K = E I / L``.
+
+    Exact for a flexure bent to uniform curvature, which is how the flexures of an
+    unloaded four-bar are very nearly bent (``docs/physics.md`` section 5). Our beam
+    FEA at the load ratio of a joint, 0.1, puts the pivot at 0.48 L and the
+    stiffness within 0.1% of ``E I / L``, out to a 40 degree bend. It differs from :class:`SmallLengthModel` only in what
+    is claimed: past the small-length limit the model is flagged, and carries an angle
+    beyond which it is reported as strained.
+    """
+
+    name: str = "long_segment_joint"
+
+    def characteristic_pivot_fraction(self, provenance: Provenance | None = None) -> float:
+        """Return 0.5, from uniform curvature."""
+        return quantity(_config(), "long_segment.joint.pivot_fraction", prefix="prbm").get(
+            provenance
+        )
+
+    def stiffness_multiple(self, provenance: Provenance | None = None) -> float:
+        """``K`` per radian of joint rotation, as a multiple of ``E I / L``."""
+        return quantity(_config(), "long_segment.joint.stiffness_coefficient", prefix="prbm").get(
+            provenance
+        )
+
+    def stiffness_nmm_per_rad(
+        self,
+        geometry: FlexureGeometry,
+        youngs_modulus_mpa: float,
+        second_moment_mm4: float,
+        provenance: Provenance | None = None,
+    ) -> float:
+        """Return ``K`` in N*mm/rad."""
+        multiple = self.stiffness_multiple(provenance)
+        return multiple * youngs_modulus_mpa * second_moment_mm4 / geometry.length_mm
+
+    def max_angle_deg(self, provenance: Provenance | None = None) -> float | None:
+        """Return the angle beyond which the model is reported as strained."""
+        return quantity(_config(), "long_segment.max_angle_deg", prefix="prbm").get(provenance)
+
+
 PRBM_MODELS.add("small_length", SmallLengthModel())
+PRBM_MODELS.add("long_segment_joint", LongSegmentJointModel())
 PRBM_MODELS.add("long_segment_end_force", LongSegmentModel("end_force"))
 PRBM_MODELS.add("long_segment_end_moment", LongSegmentModel("end_moment"))
 
@@ -273,10 +321,10 @@ def active_long_segment_variant() -> str:
     return str(dig(_config(), "long_segment.active_variant"))
 
 
-def active_long_segment_model() -> LongSegmentModel:
+def active_long_segment_model() -> LongSegmentModel | LongSegmentJointModel:
     """Return the registered long-segment model for the active variant."""
     model = PRBM_MODELS.get(f"long_segment_{active_long_segment_variant()}")
-    assert isinstance(model, LongSegmentModel)
+    assert isinstance(model, (LongSegmentModel, LongSegmentJointModel))
     return model
 
 
@@ -289,7 +337,7 @@ def stiffness_step_at_boundary(provenance: Provenance | None = None) -> float:
     """Ratio of long-segment to small-length stiffness at the model switch.
 
     Physical stiffness is continuous, so a value far from 1.0 marks a region where
-    neither model can be trusted. It is 1.00 for the end-moment variant in use.
+    neither model can be trusted. It is 1.00 for the joint form in use.
     """
     return active_long_segment_model().stiffness_multiple(provenance)
 

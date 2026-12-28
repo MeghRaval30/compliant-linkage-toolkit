@@ -9,9 +9,9 @@ consumers need it and only one of them builds solids:
 
 **Pivot matching means the model's characteristic pivot lands on the original
 rigid joint.** That is the point one body turns about relative to the other: the
-flexure's centre for the small-length model, and ``1 - gamma / c_theta`` = 0.516 of
-the way along for a long segment, so in practice the strip is centred on the joint
-to within 0.02 L (``docs/physics.md`` sections 5 and 6).
+flexure's centre, for the small-length model and for a longer flexure used as a
+joint (``docs/physics.md`` sections 5 and 6). It is still read from the model rather
+than assumed, because a different flexure type or loading may pivot elsewhere.
 """
 
 from __future__ import annotations

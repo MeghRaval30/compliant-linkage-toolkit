@@ -62,12 +62,12 @@ long_segment:
 
   # Which variant the toolkit currently applies. A4's beam FEA determines this;
   # until it has run, the choice is recorded rather than assumed.
-  active_variant: "end_moment"
+  active_variant: "joint"
   active_variant_status: measured
   active_variant_source: |
-    Determined by our own beam FEA, not assumed. `cmtool prbm-study` loads a cantilever
-    flexure with a tip moment M and transverse force P at ratio lambda = P L / M, and
-    fits gamma and K to the resulting tip path.
+    Which loading a joint sees was determined by our own beam FEA, not assumed.
+    `cmtool prbm-study` loads a cantilever flexure with a tip moment M and transverse
+    force P at ratio lambda = P L / M.
 
     A flexure joint is moment-dominated. Under no external load the only forces in a
     compliant four-bar are those bending the other flexures, so the moment a flexure
@@ -75,9 +75,21 @@ long_segment:
     that divided by a link length. Their ratio is lambda ~ L/l, the flexure's own
     length ratio: about 0.1 for our designs.
 
-    At lambda = 0.1 the FEA gives gamma = 0.754 and K = 1.523 EI/L. The end_moment
-    variant is within 0.5 percent on stiffness; end_force is off by 48 percent.
-    Run `cmtool prbm-study` to reproduce.
+    At lambda = 0.1 the FEA matches Howell's end-moment constants (K within 0.5 percent
+    per radian of his angle; end_force is off by 48 percent). Read as a joint, per radian
+    of end slope, the same solution turns about 0.48 L with K = 1.001 EI/L out to 40 degrees, close to the
+    exact uniform-curvature result used here. Run `cmtool prbm-study` to reproduce.
+
+  joint:
+    description: "A flexure clamped to a body at each end: pin at the middle, K = E I / L per radian of relative rotation."
+    pivot_fraction:
+      value: 0.5
+      status: literature
+      source: "Uniform curvature (Euler-Bernoulli): tip deflection / end slope = L/2 for small angles."
+    stiffness_coefficient:
+      value: 1.0
+      status: literature
+      source: "Uniform curvature (Euler-Bernoulli): end slope = M L / (E I), exact at any angle."
 
   max_angle_deg:
     value: 64.3
@@ -161,8 +173,8 @@ verification:
       The constants above relate moment to Howell's pseudo-rigid-body angle Theta. A
       flexure used as a joint turns through its end slope theta_0 = c_theta * Theta.
       The toolkit used to apply K_Theta against theta_0, which overstated torque by
-      about c_theta = 1.52 and put the pivot at 0.265 L instead of about 0.5 L. With the
-      conversion there is no stiffness step where the two models meet, and the PRBM and
+      about c_theta = 1.52 and put the pivot at 0.265 L instead of 0.5 L. With the joint
+      form there is no stiffness step where the two models meet, and the PRBM and
       beam FEA agree within 3 percent on peak torque for every bundled design.
 
 geometry:

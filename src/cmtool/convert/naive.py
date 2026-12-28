@@ -72,6 +72,9 @@ class NaiveStrategy:
         n_steps: int = 61,
         thickness_mm: float | None = None,
         flexure_length_mm: float | dict[str, float] | None = None,
+        width_mm: float | None = None,
+        youngs_modulus_mpa: float | None = None,
+        allowable_strain: float | None = None,
         strain_safety_factor: float = DEFAULT_STRAIN_SAFETY_FACTOR,
         max_length_fraction: float | None = None,
         min_flexure_length_mm: float = DEFAULT_MIN_FLEXURE_LENGTH_MM,
@@ -98,6 +101,12 @@ class NaiveStrategy:
         flexure_length_mm
             Fixed length for every joint, or a per-joint mapping. When omitted,
             each flexure is sized to the shortest length that survives its bend.
+        width_mm
+            Out-of-plane depth of the part. Defaults to the printer's design rule.
+        youngs_modulus_mpa, allowable_strain
+            Material values to use instead of the config's. Recorded in the
+            provenance as user-supplied, so the result is still not reported as a
+            physical prediction.
         strain_safety_factor, min_flexure_length_mm
             Design choices; see the module constants.
         max_length_fraction
@@ -155,9 +164,19 @@ class NaiveStrategy:
             if thickness_mm is not None
             else printer_cfg.min_flexure_thickness_mm(provenance)
         )
-        width = printer_cfg.part_thickness_mm(provenance)
-        allowable_strain = material_cfg.allowable_strain(provenance)
-        modulus = material_cfg.youngs_modulus_mpa(provenance)
+        width = (
+            float(width_mm) if width_mm is not None else printer_cfg.part_thickness_mm(provenance)
+        )
+        prefix = f"{material_cfg.name}.properties"
+        if allowable_strain is None:
+            allowable_strain = material_cfg.allowable_strain(provenance)
+        else:
+            provenance.record_user_value(f"{prefix}.allowable_strain", allowable_strain)
+        if youngs_modulus_mpa is None:
+            modulus = material_cfg.youngs_modulus_mpa(provenance)
+        else:
+            modulus = float(youngs_modulus_mpa)
+            provenance.record_user_value(f"{prefix}.youngs_modulus_MPa", modulus)
 
         sizing: dict[str, JointSizing] = {}
         for joint_name in linkage.joints:

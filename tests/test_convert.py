@@ -371,8 +371,7 @@ class TestDesignSearch:
             for sized in candidate.compliant.sizing.values():
                 assert sized.validity.model in {
                     "small_length",
-                    "long_segment_end_force",
-                    "long_segment_end_moment",
+                    "long_segment_joint",
                 }
 
     def test_report_is_serialisable(self, searched):

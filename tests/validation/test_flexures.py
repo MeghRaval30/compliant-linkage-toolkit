@@ -22,8 +22,9 @@ from cmtool.convert.limits import (
     required_link_length_mm,
 )
 from cmtool.flexures import FLEXURES, FlexureGeometry
-from cmtool.flexures.prbm_models import PRBM_MODELS, stiffness_step_at_boundary
+from cmtool.flexures.prbm_models import PRBM_MODELS, select_model, stiffness_step_at_boundary
 from cmtool.flexures.slfp import SmallLengthFlexuralPivot, prbm_validity
+from cmtool.solvers.prbm_study import fit_prbm
 
 pytestmark = pytest.mark.validation
 
@@ -298,9 +299,18 @@ class TestStiffnessIsPerJointRotation:
         assert model.characteristic_pivot_fraction() == pytest.approx(1.0 / 3.0, abs=0.03)
         assert model.stiffness_multiple() == pytest.approx(4.0 / 3.0, rel=0.12)
 
-    def test_no_stiffness_jump_where_the_models_meet(self):
-        """Physical stiffness is continuous, and with the right angle so is the model."""
-        assert stiffness_step_at_boundary() == pytest.approx(1.0, rel=0.01)
+    def test_no_jump_where_the_models_meet(self):
+        """Stiffness and pivot are continuous in reality, so they are in the model."""
+        assert stiffness_step_at_boundary() == pytest.approx(1.0)
+        short, long = select_model(0.0999), select_model(0.1001)
+        assert short.name != long.name
+        assert short.characteristic_pivot_fraction() == long.characteristic_pivot_fraction()
+
+    def test_the_beam_fea_puts_a_joint_pivot_at_the_middle(self):
+        """At the load ratio of a joint, with no PRBM constants involved."""
+        fitted = fit_prbm(0.1, max_tip_angle_deg=11.0)
+        assert fitted.joint_pivot_fraction == pytest.approx(0.5, abs=0.015)
+        assert fitted.joint_stiffness_multiple == pytest.approx(1.0, rel=0.005)
 
     @pytest.mark.filterwarnings("ignore::cmtool.core.quantities.ProvisionalDataWarning")
     @pytest.mark.parametrize("design", ["fb_02_0052", "fb_02_0090", "fb_02_0203", "demo_pair"])
