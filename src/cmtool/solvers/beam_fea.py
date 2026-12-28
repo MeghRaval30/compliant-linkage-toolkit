@@ -12,7 +12,7 @@ What this captures that the PRBM cannot
 ---------------------------------------
 * **Distributed compliance.** The flexure bends along its length rather than
   hinging at a point, and the shape of that bend changes with load.
-* **Axial and shear compliance.** A real flexure stretches, so the effective link
+* **Axial compliance.** A real flexure stretches, so the effective link
   lengths are not constant. The PRBM's pin cannot do this -- and it is the main
   reason the two predict different coupler paths at all, since with a prescribed
   input and no external load the PRBM path is pure geometry.

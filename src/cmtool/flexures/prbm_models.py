@@ -256,11 +256,11 @@ class LongSegmentJointModel:
     """A longer flexure used as a joint: pin at the middle with ``K = E I / L``.
 
     Exact for a flexure bent to uniform curvature, which is how the flexures of an
-    unloaded four-bar are very nearly bent (``docs/physics.md`` section 5). Our beam
-    FEA at the load ratio of a joint, 0.1, puts the pivot at 0.48 L and the
-    stiffness within 0.1% of ``E I / L``, out to a 40 degree bend. It differs from :class:`SmallLengthModel` only in what
-    is claimed: past the small-length limit the model is flagged, and carries an angle
-    beyond which it is reported as strained.
+    unloaded four-bar are very nearly bent (``docs/physics.md`` section 5). At the load
+    ratio of a joint, 0.1, our beam FEA puts the pivot at 0.48 L and the stiffness
+    within 0.1% of ``E I / L``, out to a 40 degree bend. It differs from
+    :class:`SmallLengthModel` only in what is claimed: past the small-length limit the
+    model is flagged, and carries an angle beyond which it is reported as strained.
     """
 
     name: str = "long_segment_joint"

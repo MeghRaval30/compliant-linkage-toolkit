@@ -551,7 +551,7 @@ def fig_path_overlay(
         summary.append(
             "PRBM sits exactly on the rigid path: with a prescribed input and pivot-matched "
             "placement, stiffness cannot move a one-degree-of-freedom path. Only the FEA, "
-            "which lets the flexures stretch and shear, departs from it."
+            "which lets the flexures stretch and bend unevenly, departs from it."
         )
     if missing:
         summary.append("No measured path yet -- that series is absent, not zero.")
@@ -597,15 +597,6 @@ def fig_torque_curves(
             continue
         torque = np.abs(np.asarray(series.torque_nmm, dtype=float))
         axes.plot(angles, torque, **_line_kwargs(key, theme, n_points=len(angles)))
-        _direct_label(
-            axes,
-            angles[-1],
-            torque[-1],
-            SERIES[key].label,
-            SERIES[key].colour(theme),
-            layout,
-            offset=(-4.0, 4.0),
-        )
         drawn.append((key, float(np.max(torque))))
 
     missing: list[str] = []
@@ -1178,10 +1169,10 @@ def fig_conversion_artefact(
     if fea_gap is not None and fea_gap.get("mean_mm") is not None:
         caption.append(
             f"For scale, the PRBM-to-FEA disagreement on the same design is "
-            f"{fea_gap['mean_mm']:.3f} mm mean -- the same order. Left unmatched, this "
-            "artefact would be indistinguishable from the physics the project exists to "
-            "measure, which is why placement is matched by default and the unmatched "
-            "variant is kept only to size the effect."
+            f"{fea_gap['mean_mm']:.3f} mm mean, about {gap.mean_mm / fea_gap['mean_mm']:.0f} times "
+            "smaller. Left unmatched, this artefact would hide the physics the project "
+            "exists to measure, which is why placement is matched by default and the "
+            "unmatched variant is kept only to size the effect."
         )
     figure.tight_layout()
     _footer(figure, mechanism.provenance, theme, layout, y=_caption(figure, caption, theme, layout))
@@ -1329,7 +1320,7 @@ def fig_prbm_variant(
     )
     figure.suptitle(
         _wrap(
-            "A flexure joint is moment-dominated, so the end-moment variant is in use",
+            "A flexure joint sees mostly moment, so it turns about its middle with K = EI/L",
             layout.wrap_chars(layout.title_pt),
         ),
         fontsize=layout.title_pt,

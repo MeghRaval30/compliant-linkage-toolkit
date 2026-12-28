@@ -20,7 +20,7 @@ therefore the **torque curve** and the **strain**, plus being the reference mode
 the beam FEA and the measurements are compared against.
 
 The path *will* diverge once effects the PRBM cannot represent enter: a real
-flexure stretches and shears as well as bending, so the links do not stay exactly
+flexure stretches, and does not bend to a perfect arc, so the links do not stay exactly
 the length the PRBM assumes. That difference is precisely what the
 ``prbm_vs_fea`` metric measures, and why A4 exists.
 

@@ -3,7 +3,7 @@
     {
       "name": "path_overlay",
       "produced": true,
-      "path": "docs\\figures\\path_overlay.png",
+      "path": "/tmp/gen/fig/path_overlay.png",
       "reason": null,
       "missing": [
         "measured"
@@ -16,7 +16,7 @@
     {
       "name": "torque_curves",
       "produced": true,
-      "path": "docs\\figures\\torque_curves.png",
+      "path": "/tmp/gen/fig/torque_curves.png",
       "reason": null,
       "missing": [
         "measured"
@@ -29,7 +29,7 @@
     {
       "name": "strain",
       "produced": true,
-      "path": "docs\\figures\\strain.png",
+      "path": "/tmp/gen/fig/strain.png",
       "reason": null,
       "missing": [
         "measured_allowable_strain"
@@ -38,17 +38,17 @@
         "design": "fb_02_0052",
         "allowable_strain": 0.01,
         "peaks": {
-          "A": 0.7376673842992777,
-          "B": 0.7110048311923504,
-          "C": 0.7304984873308094,
-          "D": 0.7435426288856573
+          "A": 0.7391876936111791,
+          "B": 0.7295948824550901,
+          "C": 0.7240421584006007,
+          "D": 0.7240691957023144
         }
       }
     },
     {
       "name": "feasibility",
       "produced": true,
-      "path": "docs\\figures\\feasibility.png",
+      "path": "/tmp/gen/fig/feasibility.png",
       "reason": null,
       "missing": [],
       "inputs": {
@@ -62,7 +62,7 @@
     {
       "name": "design_rule",
       "produced": true,
-      "path": "docs\\figures\\design_rule.png",
+      "path": "/tmp/gen/fig/design_rule.png",
       "reason": null,
       "missing": [
         "measured_allowable_strain"
@@ -80,7 +80,7 @@
             "design": "fb_02_0090",
             "joint": "C",
             "link_mm": 64.6208370952595,
-            "excursion_deg": 21.946609847401607
+            "excursion_deg": 21.946609847401632
           },
           {
             "design": "fb_02_0203",
@@ -94,13 +94,13 @@
     {
       "name": "conversion_artefact",
       "produced": true,
-      "path": "docs\\figures\\conversion_artefact.png",
+      "path": "/tmp/gen/fig/conversion_artefact.png",
       "reason": null,
       "missing": [],
       "inputs": {
         "design": "fb_02_0052",
-        "mean_mm": 0.5625433208890774,
-        "max_mm": 1.1664536722441379,
+        "mean_mm": 1.063873699137361,
+        "max_mm": 2.2054887369295457,
         "flexure_length_mm": [
           7.47586115336091,
           8.740696005604892
@@ -120,7 +120,7 @@
     {
       "name": "prbm_variant",
       "produced": true,
-      "path": "docs\\figures\\prbm_variant.png",
+      "path": "/tmp/gen/fig/prbm_variant.png",
       "reason": null,
       "missing": [],
       "inputs": {
@@ -137,30 +137,33 @@
         "joint_load_ratio": 0.1,
         "fitted_at_joint": {
           "load_ratio": 0.1,
-          "gamma": 0.7541990779520327,
-          "pivot_fraction": 0.24580092204796733,
-          "stiffness_multiple_of_ei_over_l": 1.523275998592464,
-          "fit_rms_over_length": 3.7350427654837534e-05
+          "gamma": 0.7541990779520342,
+          "pivot_fraction": 0.24580092204796578,
+          "stiffness_multiple_of_ei_over_l": 1.5232759985924675,
+          "fit_rms_over_length": 3.735042765483117e-05,
+          "joint_pivot_fraction": 0.48296846869097065,
+          "joint_stiffness_multiple_of_ei_over_l": 1.000746133951218
         },
         "recommended": "end_moment",
         "stiffness_errors": {
-          "end_moment": 0.004513954528803428,
-          "end_force": 0.4787208635082236
+          "end_moment": 0.0007455776504197833,
+          "end_force": 0.463853138880352
         }
       }
     }
   ],
   "provenance": {
     "config_hash": "ecf9b14c9554fa9543f570cafc5e0ce60e1c6c6e1d2acf98941edfc24d111968",
-    "code_commit": "a28004045a231d392cc4665339a8d1f1fa2af001-dirty",
+    "code_commit": "db55cfc5ff3d54254cbc205cd67057344a373e09",
     "version": "0.1.0.dev0",
     "seed": null,
-    "created_utc": "2026-09-20T19:25:45+00:00",
+    "created_utc": "2026-12-28T09:20:39+00:00",
     "placeholders_used": [
       "kobra2_neo.design_rules.min_flexure_thickness_mm",
       "PLA.properties.allowable_strain",
       "PLA.properties.youngs_modulus_MPa"
     ],
+    "user_supplied": {},
     "is_physical": false,
     "notes": {
       "figures": [

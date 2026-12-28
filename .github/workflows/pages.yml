@@ -1,0 +1,48 @@
+# Builds the public page and publishes it with GitHub Pages.
+#
+# Needs one setting, once: Settings > Pages > Source: "GitHub Actions".
+name: Web page
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Install project
+        run: uv sync --python 3.12
+
+      - name: Build the page
+        run: uv run --no-sync python tools/build_site.py --out site
+
+      - name: Compare the browser engine with native Python
+        run: PYTHON=.venv/bin/python node tools/check_site.mjs site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

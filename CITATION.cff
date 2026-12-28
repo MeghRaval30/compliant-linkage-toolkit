@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "compliant-linkage-toolkit (cmtool)"
+type: software
+version: 0.1.0.dev0
+date-released: "2026-12-28"
+license: MIT
+repository-code: "https://github.com/MeghRaval30/compliant-linkage-toolkit"
+url: "https://meghraval30.github.io/compliant-linkage-toolkit/"
+abstract: >-
+  Converts planar four-bar linkages into flexure-based compliant mechanisms, checks whether
+  they can be built, and compares a pseudo-rigid-body model with a nonlinear beam model.
+authors:
+  - family-names: Raval
+    given-names: Megh
+    affiliation: "Pandit Deendayal Energy University, Gandhinagar, India"
+  - name: "compliant-linkage-toolkit contributors"

@@ -591,7 +591,7 @@ _TEMPLATE = """<!DOCTYPE html>
     ? "A flat line at zero is not a missing series: with a prescribed input and " +
       "pivot-matched placement the PRBM path is the rigid path exactly, because " +
       "stiffness cannot move a one-degree-of-freedom path. Only the FEA, which lets " +
-      "the flexures stretch and shear, departs from it."
+      "the flexures stretch and bend unevenly, departs from it."
     : "";
 
   chrome();

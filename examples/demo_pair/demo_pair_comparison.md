@@ -14,20 +14,20 @@ One linkage. Same link lengths, same coupler point, same base footprint and the 
 | **moving joints** | 4 sliding pin joints | 4 flexures |
 | **backlash** | 0.35 mm radial pin clearance | none |
 | **friction** | sliding, at every pin | none; energy stored elastically |
-| **peak input torque (N&middot;mm)** | not predicted | 47.0 (PRBM) / 30.9 (FEA) |
-| **coupler path vs the ideal rigid path** | up to &plusmn;0.35 mm from pin clearance alone | 0.321 mm mean, 0.628 mm max (FEA) |
-| **flexure strain margin** | n/a -- no flexures | 1.25x at joint A (0.799% of 1.00%) against a PLACEHOLDER allowable |
+| **peak input torque (N&middot;mm)** | not predicted | 31.0 (PRBM) / 30.5 (FEA) |
+| **coupler path vs the ideal rigid path** | up to &plusmn;0.35 mm from pin clearance alone | 0.061 mm mean, 0.124 mm max (FEA) |
+| **flexure strain margin** | n/a -- no flexures | 1.24x at joint A (0.809% of 1.00%) against a PLACEHOLDER allowable |
 | **range of motion** | continuous rotation, if the links clear | 22.0 deg of input, and no more |
 | **envelope (mm)** | 60 x 65 x 11 | 60 x 86 x 7 |
-| **ESTIMATED mass (g)** | 10.5 | 24.8 |
-| **ESTIMATED print (min)** | 23 | 56 |
+| **ESTIMATED mass (g)** | 10.5 | 24.5 |
+| **ESTIMATED print (min)** | 23 | 55 |
 
 ## Notes
 
 - **printed bodies.** The compliant part is one piece by definition. The rigid part is one piece only because the pins print already assembled; the bolt variant is four.
 - **backlash.** The compliant joint has no clearance to take up: it is solid material. The pin clearance is a design choice that has not been printed yet, so whether it frees off at all is still open.
 - **friction.** Which is why the compliant part needs torque to *hold* a position and the rigid one does not.
-- **peak input torque (N&middot;mm).** The path is fixed by geometry under a prescribed input, so only torque can discriminate between the two stiffness models -- which is why they disagree here by about half and agree exactly on the path.
+- **peak input torque (N&middot;mm).** The path is fixed by geometry under a prescribed input, so torque is the measurement that tests stiffness: the modulus, and the flexure thickness cubed.
 - **coupler path vs the ideal rigid path.** The rigid figure is a bound from the clearance, not a prediction: a pin can sit anywhere in its hole. The compliant figure is a solved result. They are the same order, which is the point -- neither construction reproduces the ideal path, and only one of them can be predicted before printing.
 - **flexure strain margin.** The number that decides whether the compliant part survives. It has no rigid counterpart: a pin joint does not care how far it turns, which is exactly the trade being made.
 - **range of motion.** The hard limit on the compliant side, and the honest cost of the technology: a flexure cannot rotate continuously, so there is no full-revolution option anywhere in this toolkit.
@@ -43,4 +43,4 @@ These are not oversights. Filling them in would claim the comparison the demo ex
 
 ---
 
-cmtool 0.1.0.dev0 @ `0b26668436e5` &middot; config `ecf9b14c9554` &middot; 2026-09-24T13:36:08+00:00
+cmtool 0.1.0.dev0 @ `db55cfc5ff3d` &middot; config `ecf9b14c9554` &middot; 2026-12-28T09:20:38+00:00

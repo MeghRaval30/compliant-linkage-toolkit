@@ -6,8 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11,<3.13"
 license = { text = "MIT" }
 authors = [
-    # PLACEHOLDER: replace with real team names and ORCIDs before first release
-    { name = "TODO Author One" },
+    { name = "Megh Raval" },
 ]
 keywords = ["compliant-mechanism", "flexure", "linkage", "kinematics", "PRBM", "FEA"]
 classifiers = [

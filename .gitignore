@@ -1,4 +1,4 @@
-# Bulk research data: released via Zenodo, never committed (see docs/dataset.md)
+# Bulk research data: released via Zenodo, never committed
 data/**
 !data/.gitkeep
 !data/README.md
@@ -46,3 +46,4 @@ Thumbs.db
 # The built web page and its downloads (tools/build_site.py)
 /site/
 /.cache/
+!docs/figures/app.gif

@@ -68,7 +68,7 @@ a small-length flexural pivot and **wrong for a circular notch hinge**, which co
 strain at its thinnest section. A notch hinge must supply its own model with a geometric
 stress-concentration factor read from config, and set
 `StrainSpec.includes_stress_concentration = True`. See
-[physics.md §4](physics.md#4-flexure-strain-planned-a3).
+[physics.md §4](physics.md#4-flexure-strain).
 
 Also state the characteristic-pivot location, because the conversion strategy needs it for
 pivot-matched placement ([physics.md §6](physics.md#6-pivot-matched-placement)).
@@ -112,6 +112,21 @@ equal terms — same train/validation/test splits, same metrics.
 
 Register with `STRATEGIES.add("optimizer", OptimizerStrategy())`; select via
 `convert(mech, strategy="optimizer", ...)`.
+
+---
+
+## Adding a method that designs a flexure for a required stiffness
+
+Today a flexure's length comes from strain alone. A method that starts from a *required*
+first-order behaviour (a target 3×3 compliance matrix) and returns a flexure shape would plug
+in here, and nothing like it is implemented yet:
+
+- the target and the check already exist: `cmtool.flexures.compliance.Compliance` holds the
+  matrix, moves it between points, and combines flexures in series and parallel;
+- register the method as a design strategy (`STRATEGIES.add(...)`), so it is selected and
+  compared like any other;
+- if it returns curved or tapered flexures, add a flexure type for them, with its own strain
+  model, and mesh them along their axis as `cmtool.validation.arcs` does.
 
 ---
 
