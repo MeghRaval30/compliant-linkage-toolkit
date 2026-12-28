@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -40,10 +42,20 @@ def file_hash(path: str | Path) -> str:
 def git_commit(repo: str | Path | None = None) -> str:
     """Return the current commit hash, suffixed ``-dirty`` if the tree is modified.
 
-    Returns ``"unknown"`` when git is unavailable or this is not a repository,
-    so that provenance capture never crashes a long batch run.
+    ``$CMTOOL_COMMIT`` wins when set: a build that ships without its repository
+    (the browser version) records there which commit it was made from. Returns
+    ``"unknown"`` when git is unavailable or this is not a repository, so that
+    provenance capture never crashes a long batch run.
     """
-    cwd = str(repo) if repo is not None else None
+    stamped = os.environ.get("CMTOOL_COMMIT")
+    if stamped and repo is None:
+        return stamped
+    return _git_commit(str(repo) if repo is not None else None)
+
+
+@lru_cache(maxsize=8)
+def _git_commit(cwd: str | None) -> str:
+    """Ask git once per process: every result carries this, and two subprocesses each is slow."""
     try:
         commit = subprocess.run(
             ["git", "rev-parse", "HEAD"],
@@ -89,6 +101,8 @@ class Provenance(ProvenanceSink):
     placeholders_used
         Names of quantities whose value was a placeholder rather than a
         measurement. **Non-empty means the result is not a physical prediction.**
+    user_supplied
+        Physical values the caller typed in over the config, by name.
     """
 
     config_hash: str | None = None
@@ -99,7 +113,12 @@ class Provenance(ProvenanceSink):
         default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds")
     )
     placeholders_used: list[str] = field(default_factory=list)
+    user_supplied: dict[str, float] = field(default_factory=dict)
     notes: dict[str, Any] = field(default_factory=dict)
+
+    def record_user_value(self, name: str, value: float) -> None:
+        """Record that ``name`` was typed in by whoever ran this, not measured here."""
+        self.user_supplied[name] = float(value)
 
     def record_placeholder(self, name: str) -> None:
         """Record that quantity ``name`` was used provisionally."""
@@ -108,13 +127,18 @@ class Provenance(ProvenanceSink):
 
     @property
     def is_physical(self) -> bool:
-        """Whether every physical input was real (no placeholders were used)."""
-        return not self.placeholders_used
+        """Whether every physical input came from this project's own configs as real data.
+
+        A value typed in by the user may well be right, but nothing here vouches
+        for it, so it does not make a result physical.
+        """
+        return not self.placeholders_used and not self.user_supplied
 
     def merge(self, other: Provenance) -> None:
         """Absorb placeholder usage from another provenance record."""
         for name in other.placeholders_used:
             self.record_placeholder(name)
+        self.user_supplied.update(other.user_supplied)
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable dictionary."""
@@ -125,6 +149,7 @@ class Provenance(ProvenanceSink):
             "seed": self.seed,
             "created_utc": self.created_utc,
             "placeholders_used": list(self.placeholders_used),
+            "user_supplied": dict(self.user_supplied),
             "is_physical": self.is_physical,
             "notes": dict(self.notes),
         }
@@ -133,5 +158,9 @@ class Provenance(ProvenanceSink):
         """Return a one-line caveat for plots and reports, or ``None`` if clean."""
         if self.is_physical:
             return None
-        names = ", ".join(self.placeholders_used)
-        return f"NOT A PHYSICAL PREDICTION - placeholder inputs used: {names}"
+        parts = []
+        if self.placeholders_used:
+            parts.append("placeholder inputs used: " + ", ".join(self.placeholders_used))
+        if self.user_supplied:
+            parts.append("unverified user values used: " + ", ".join(self.user_supplied))
+        return "NOT A PHYSICAL PREDICTION - " + "; ".join(parts)

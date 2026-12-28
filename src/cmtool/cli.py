@@ -30,6 +30,7 @@ from cmtool.core.graph import Linkage
 from cmtool.core.provenance import Provenance, git_commit
 
 app = typer.Typer(
+    pretty_exceptions_enable=False,
     add_completion=False,
     no_args_is_help=True,
     help="Rigid-to-compliant planar linkage toolkit.",
@@ -1024,10 +1025,10 @@ def ui_cmd(
 
     One command, no build step and no network: the page and its script ship
     inside the package, and the server binds loopback. Edit the four link
-    lengths, the coupler point, the arc and the flexures, press solve, and get
-    the feasibility verdict, the animated mechanism, the path overlay, the
-    torque curve and the per-flexure strain -- all from the same solvers the CLI
-    uses.
+    lengths, the coupler point, the swing and the flexures, and get the verdict,
+    the moving mechanism, both models side by side and each flexure's stiffness
+    matrix -- all from the same solvers the CLI uses. The public web page is this
+    same page with the solver running in the browser; this one adds CAD export.
     """
     from cmtool.ui.server import DEFAULT_HOST, find_port, serve
 
@@ -1130,6 +1131,36 @@ def figures_cmd(
     caveat = inputs.provenance.caveat()
     if caveat:
         console.print(f"[yellow]{caveat}[/]")
+
+
+@app.command()
+def validate(
+    markdown: Annotated[
+        Path | None, typer.Option("--markdown", help="Write the report as Markdown")
+    ] = None,
+    json_out: Annotated[Path | None, typer.Option("--json", help="Write the report")] = None,
+) -> None:
+    """Recreate published cases and report how far off this toolkit lands. About a minute."""
+    from cmtool.validation import run_all
+    from cmtool.validation.published import to_markdown
+
+    results = run_all()
+    table = Table(title="published cases")
+    table.add_column("case")
+    table.add_column("result")
+    for result in results:
+        table.add_row(str(result["title"]), str(result["summary"]))
+    console.print(table)
+    if markdown is not None:
+        markdown.parent.mkdir(parents=True, exist_ok=True)
+        markdown.write_text(to_markdown(results), encoding="utf-8")
+        console.print(f"wrote {markdown}")
+    if json_out is not None:
+        json_out.parent.mkdir(parents=True, exist_ok=True)
+        json_out.write_text(
+            json.dumps(results, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        console.print(f"wrote {json_out}")
 
 
 @app.command(name="prbm-study")
@@ -1261,8 +1292,9 @@ def torque(
     peaks = {name: float(max(abs(v) for v in values)) for name, (_, values) in predictions.items()}
     console.print(
         "[dim]the two models disagree on torque by "
-        f"{abs(peaks['prbm'] - peaks['beam_fea']):.1f} N*mm at peak, which is what the "
-        "measurement resolves[/]"
+        f"{abs(peaks['prbm'] - peaks['beam_fea']):.1f} N*mm at peak. A measurement would test "
+        "the modulus and the flexure thickness, which both share, far more than it would tell "
+        "the models apart[/]"
     )
 
     if measured_csv is None:
@@ -1475,7 +1507,7 @@ def uncertainty(
     radius_mm: Annotated[
         float | None, typer.Option(help="Caliper-measured radius of that bar")
     ] = None,
-    signal_mm: Annotated[float, typer.Option(help="Signal to resolve, in mm")] = 0.46,
+    signal_mm: Annotated[float, typer.Option(help="Signal to resolve, in mm")] = 0.044,
     json_out: Annotated[Path | None, typer.Option("--json", help="Write the report")] = None,
 ) -> None:
     """Report tracking uncertainty against the signal it has to resolve.
@@ -1529,5 +1561,30 @@ def uncertainty(
         console.print(f"wrote {json_out}")
 
 
+#: Which extra brings each optional module, for a message instead of a traceback.
+EXTRAS = {
+    "cv2": "vision",
+    "cadquery": "cad",
+    "matplotlib": "plot",
+    "fastapi": "ui",
+    "uvicorn": "ui",
+}
+
+
+def main() -> None:
+    """Run the command line, naming the missing extra when an optional package is absent."""
+    try:
+        app()
+    except ModuleNotFoundError as exc:
+        extra = EXTRAS.get((exc.name or "").split(".")[0])
+        if extra is None:
+            raise
+        console.print(
+            f"[red]this command needs the '{extra}' extra.[/] Install it with\n"
+            f"    uv sync --inexact --extra {extra}"
+        )
+        raise SystemExit(2) from exc
+
+
 if __name__ == "__main__":
-    app()
+    main()
