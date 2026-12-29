@@ -24,16 +24,16 @@
   "feasibility": {
     "feasible": true,
     "binding_joint": "C",
-    "max_utilisation": 0.1715268502882891,
+    "max_utilisation": 0.17152685028828946,
     "allowable_strain": 0.01,
     "strain_safety_factor": 1.5,
     "max_length_fraction": 0.8,
     "all_small_length": false,
     "prbm_models": {
-      "A": "long_segment",
-      "B": "long_segment",
-      "C": "long_segment",
-      "D": "long_segment"
+      "A": "long_segment_joint",
+      "B": "long_segment_joint",
+      "C": "long_segment_joint",
+      "D": "long_segment_joint"
     },
     "joints": {
       "A": {
@@ -48,27 +48,27 @@
         "strain_model": "leaf_uniform_bending",
         "min_length_strain_mm": 6.59822661149159,
         "max_length_geometric_mm": 51.75620393723043,
-        "stiffness_nmm_per_rad": 129.04149101473843,
+        "stiffness_nmm_per_rad": 57.28812031730895,
         "utilisation": 0.12748668004117678,
         "feasible": true,
         "limit_reason": null,
+        "pivot_fraction": 0.5,
+        "pivot_from_root_mm": 3.299113305745795,
         "prbm": {
           "length_ratio": 0.10198934403294144,
           "small_length_limit": 0.1,
           "is_small_length": false,
           "small_length_utilisation": 1.0198934403294142,
-          "model": "long_segment",
+          "model": "long_segment_joint",
           "bend_angle_deg": 8.40112304687499,
           "slenderness": 10.997044352485984,
           "max_angle_deg": 64.3,
           "within_model_angle": true,
           "near_model_boundary": true,
-          "model_verified": false
+          "model_verified": true
         },
         "prbm_notes": [
-          "length ratio 0.102 exceeds the small-length limit 0.1; using the 'long_segment' model, so the beam FEA is the reference here rather than the PRBM",
-          "length ratio 0.102 sits near the model-switch threshold 0.1; the two PRBM models differ by about 2.25x in stiffness there, so treat either with caution and use the beam FEA as the reference",
-          "the 'long_segment' model constants have not yet been checked against our own beam FEA (milestone A4)"
+          "length ratio 0.102 exceeds the small-length limit 0.1; using the 'long_segment_joint' model, so the beam FEA is the reference here rather than the PRBM"
         ]
       },
       "B": {
@@ -83,62 +83,62 @@
         "strain_model": "leaf_uniform_bending",
         "min_length_strain_mm": 6.806117750036245,
         "max_length_geometric_mm": 53.779524972309325,
-        "stiffness_nmm_per_rad": 125.09995143640671,
+        "stiffness_nmm_per_rad": 55.538269228149474,
         "utilisation": 0.12655592911132377,
         "feasible": true,
         "limit_reason": null,
+        "pivot_fraction": 0.5,
+        "pivot_from_root_mm": 3.4030588750181225,
         "prbm": {
           "length_ratio": 0.10124474328905902,
           "small_length_limit": 0.1,
           "is_small_length": false,
           "small_length_utilisation": 1.0124474328905901,
-          "model": "long_segment",
+          "model": "long_segment_joint",
           "bend_angle_deg": 8.665818265470058,
           "slenderness": 11.343529583393742,
           "max_angle_deg": 64.3,
           "within_model_angle": true,
           "near_model_boundary": true,
-          "model_verified": false
+          "model_verified": true
         },
         "prbm_notes": [
-          "length ratio 0.101 exceeds the small-length limit 0.1; using the 'long_segment' model, so the beam FEA is the reference here rather than the PRBM",
-          "length ratio 0.101 sits near the model-switch threshold 0.1; the two PRBM models differ by about 2.25x in stiffness there, so treat either with caution and use the beam FEA as the reference",
-          "the 'long_segment' model constants have not yet been checked against our own beam FEA (milestone A4)"
+          "length ratio 0.101 exceeds the small-length limit 0.1; using the 'long_segment_joint' model, so the beam FEA is the reference here rather than the PRBM"
         ]
       },
       "C": {
         "joint": "C",
         "type": "small_length_pivot",
         "t_mm": 0.6,
-        "length_mm": 8.867366919953996,
+        "length_mm": 8.867366919954016,
         "width_mm": 6.0,
-        "max_bend_deg": 11.290282220161869,
-        "excursion_deg": 21.946609847401607,
+        "max_bend_deg": 11.290282220161894,
+        "excursion_deg": 21.946609847401632,
         "peak_strain": 0.006666666666666666,
         "strain_model": "leaf_uniform_bending",
-        "min_length_strain_mm": 8.867366919953996,
+        "min_length_strain_mm": 8.867366919954016,
         "max_length_geometric_mm": 51.696669676207605,
-        "stiffness_nmm_per_rad": 96.02004830588619,
-        "utilisation": 0.1715268502882891,
+        "stiffness_nmm_per_rad": 42.62821234445548,
+        "utilisation": 0.17152685028828946,
         "feasible": true,
         "limit_reason": null,
+        "pivot_fraction": 0.5,
+        "pivot_from_root_mm": 4.433683459977008,
         "prbm": {
-          "length_ratio": 0.13722148023063127,
+          "length_ratio": 0.13722148023063158,
           "small_length_limit": 0.1,
           "is_small_length": false,
-          "small_length_utilisation": 1.3722148023063125,
-          "model": "long_segment",
-          "bend_angle_deg": 11.290282220161869,
-          "slenderness": 14.778944866589994,
+          "small_length_utilisation": 1.3722148023063157,
+          "model": "long_segment_joint",
+          "bend_angle_deg": 11.290282220161894,
+          "slenderness": 14.778944866590027,
           "max_angle_deg": 64.3,
           "within_model_angle": true,
           "near_model_boundary": true,
-          "model_verified": false
+          "model_verified": true
         },
         "prbm_notes": [
-          "length ratio 0.137 exceeds the small-length limit 0.1; using the 'long_segment' model, so the beam FEA is the reference here rather than the PRBM",
-          "length ratio 0.137 sits near the model-switch threshold 0.1; the two PRBM models differ by about 2.25x in stiffness there, so treat either with caution and use the beam FEA as the reference",
-          "the 'long_segment' model constants have not yet been checked against our own beam FEA (milestone A4)"
+          "length ratio 0.137 exceeds the small-length limit 0.1; using the 'long_segment_joint' model, so the beam FEA is the reference here rather than the PRBM"
         ]
       },
       "D": {
@@ -153,44 +153,36 @@
         "strain_model": "leaf_uniform_bending",
         "min_length_strain_mm": 8.659475781409363,
         "max_length_geometric_mm": 51.696669676207605,
-        "stiffness_nmm_per_rad": 98.32523601808884,
+        "stiffness_nmm_per_rad": 43.65160311568872,
         "utilisation": 0.16750548605251295,
         "feasible": true,
         "limit_reason": null,
+        "pivot_fraction": 0.5,
+        "pivot_from_root_mm": 4.329737890704681,
         "prbm": {
           "length_ratio": 0.13400438884201038,
           "small_length_limit": 0.1,
           "is_small_length": false,
           "small_length_utilisation": 1.3400438884201038,
-          "model": "long_segment",
+          "model": "long_segment_joint",
           "bend_angle_deg": 11.025587001566825,
           "slenderness": 14.432459635682271,
           "max_angle_deg": 64.3,
           "within_model_angle": true,
           "near_model_boundary": true,
-          "model_verified": false
+          "model_verified": true
         },
         "prbm_notes": [
-          "length ratio 0.134 exceeds the small-length limit 0.1; using the 'long_segment' model, so the beam FEA is the reference here rather than the PRBM",
-          "length ratio 0.134 sits near the model-switch threshold 0.1; the two PRBM models differ by about 2.25x in stiffness there, so treat either with caution and use the beam FEA as the reference",
-          "the 'long_segment' model constants have not yet been checked against our own beam FEA (milestone A4)"
+          "length ratio 0.134 exceeds the small-length limit 0.1; using the 'long_segment_joint' model, so the beam FEA is the reference here rather than the PRBM"
         ]
       }
     },
     "reasons": [],
     "prbm_notes": [
-      "A: length ratio 0.102 exceeds the small-length limit 0.1; using the 'long_segment' model, so the beam FEA is the reference here rather than the PRBM",
-      "A: length ratio 0.102 sits near the model-switch threshold 0.1; the two PRBM models differ by about 2.25x in stiffness there, so treat either with caution and use the beam FEA as the reference",
-      "A: the 'long_segment' model constants have not yet been checked against our own beam FEA (milestone A4)",
-      "B: length ratio 0.101 exceeds the small-length limit 0.1; using the 'long_segment' model, so the beam FEA is the reference here rather than the PRBM",
-      "B: length ratio 0.101 sits near the model-switch threshold 0.1; the two PRBM models differ by about 2.25x in stiffness there, so treat either with caution and use the beam FEA as the reference",
-      "B: the 'long_segment' model constants have not yet been checked against our own beam FEA (milestone A4)",
-      "C: length ratio 0.137 exceeds the small-length limit 0.1; using the 'long_segment' model, so the beam FEA is the reference here rather than the PRBM",
-      "C: length ratio 0.137 sits near the model-switch threshold 0.1; the two PRBM models differ by about 2.25x in stiffness there, so treat either with caution and use the beam FEA as the reference",
-      "C: the 'long_segment' model constants have not yet been checked against our own beam FEA (milestone A4)",
-      "D: length ratio 0.134 exceeds the small-length limit 0.1; using the 'long_segment' model, so the beam FEA is the reference here rather than the PRBM",
-      "D: length ratio 0.134 sits near the model-switch threshold 0.1; the two PRBM models differ by about 2.25x in stiffness there, so treat either with caution and use the beam FEA as the reference",
-      "D: the 'long_segment' model constants have not yet been checked against our own beam FEA (milestone A4)"
+      "A: length ratio 0.102 exceeds the small-length limit 0.1; using the 'long_segment_joint' model, so the beam FEA is the reference here rather than the PRBM",
+      "B: length ratio 0.101 exceeds the small-length limit 0.1; using the 'long_segment_joint' model, so the beam FEA is the reference here rather than the PRBM",
+      "C: length ratio 0.137 exceeds the small-length limit 0.1; using the 'long_segment_joint' model, so the beam FEA is the reference here rather than the PRBM",
+      "D: length ratio 0.134 exceeds the small-length limit 0.1; using the 'long_segment_joint' model, so the beam FEA is the reference here rather than the PRBM"
     ]
   }
 }

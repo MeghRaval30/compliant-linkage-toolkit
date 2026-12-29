@@ -82,7 +82,7 @@ class JointSizing:
     def pivot_from_root_mm(self) -> float:
         """Distance from the flexure's root end to its characteristic pivot.
 
-        0.5 L for the small-length model, ``(1 - gamma) L`` for a long segment.
+        0.5 L for both models in use.
         The CAD places the flexure so that **this** point lands on the original
         rigid joint, which is what pivot matching means for whichever model
         applies.

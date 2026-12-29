@@ -27,6 +27,7 @@ correction can close the difference.
 | PRBM | **working** | Input torque and strain, fast |
 | 2D beam FEA | **working** | Path, torque and strain without the PRBM's assumptions |
 | Camera tracking | **working** | The measured path, and its uncertainty |
+| Viewer and figures | **working** | The picture of all of it, in one command |
 | 3D solid FEA | Phase C | Checks whether the 2D assumption held |
 
 ---
@@ -123,13 +124,11 @@ zero, so the largest bend is half of what it would be if printed at one end. Pea
 halves; the required flexure length halves. Measured on a real design: worst-joint
 utilisation drops from 9.59 to 4.89.
 
-*Pivot-matched placement.* A small-length flexure behaves like a pin at its **centre**, not
-at its ends. Drop flexures in without accounting for that and every effective link length
-shifts by about half a flexure length — the coupler path moves before any physics is
-involved. So flexures are centred on the original joint by default. The `unmatched` variant
-is kept deliberately so the size of that artefact can be measured instead of guessed at;
-keeping the two separable is what stops a conversion bug being mistaken for a
-simulation-to-reality gap.
+*Pivot-matched placement.* A flexure joint behaves like a pin at its **centre**, not at its
+ends. Drop flexures in without accounting for that and every effective link length shifts by
+about half a flexure length: the coupler path moves before any physics is involved. So
+flexures are centred on the original joint. The `unmatched` variant is kept deliberately so
+the size of that artefact can be measured instead of guessed at.
 
 **What the feasibility report tells you.** For each joint: the bend it must take, the
 flexure length strain requires, the length that actually fits, and their ratio — the
@@ -194,11 +193,12 @@ U(θ) = Σⱼ ½ Kⱼ Δφⱼ(θ)²        T(θ) = dU/dθ
 
 One degree of freedom, so that derivative is the whole story.
 
-**Which K.** Two models, picked by the length ratio: `K = EI/L` for a short flexure pinned
-at its centre, and for a long segment Howell's model pinned at `(1−γ)L` from the root. That
-second one has two variants with different constants *and different formulas* — end force
-uses `γ K_Θ EI/L`, end moment uses `K_Θ EI/L`. Our beam FEA says flexure joints are
-moment-dominated, so the end-moment variant is the one in use.
+**Which K.** `K = EI/L`, with the pin at the middle of the flexure, for short and longer
+flexures alike. That is beam theory for a strip bent by a moment, and a flexure joint sees
+almost only moment. Howell's better-known constants (`γ`, `K_Θ`) are per radian of a
+*different* angle, the one a fictitious rigid link turns through, and have to be converted
+first. We got that wrong until December 2026 and overstated torque by half;
+[physics.md section 5](physics.md) has the derivation and the numbers.
 
 **The thing people get wrong.** With a *prescribed* input angle, one degree of freedom and
 no external load, **stiffness does not affect the path at all**. Double every `K` and you
@@ -208,7 +208,7 @@ placement, they don't. What the PRBM buys in Phase A is the torque curve, the st
 being the reference the FEA and measurements are compared against.
 
 The path *will* diverge once effects the PRBM cannot represent enter: a real flexure
-stretches and shears as well as bending, so the links are not quite the length it assumes.
+stretches, and does not bend to a perfect arc, so the links are not quite the length it assumes.
 That is what the `prbm_vs_fea` metric measures, and why A4 exists.
 
 **Why bother.** Milliseconds, not seconds — which is what makes thousands of dataset
@@ -242,14 +242,14 @@ Newton in its basin.
 
 - **distributed compliance** — the flexure bends along its length rather than hinging at a
   point, and the shape of that bend changes with load;
-- **axial and shear compliance** — a real flexure stretches, so the effective link lengths
+- **axial compliance** — a real flexure stretches, so the effective link lengths
   are not constant. This is the main reason the two predict different *paths* at all, since
   with a prescribed input the PRBM path is pure geometry;
 - **pivot drift** — the effective pivot moves as the load ratio changes through the cycle.
 
-On the pilot mechanisms the two disagree by about 0.5 mm mean on the coupler path and about
-a third on peak torque. Both numbers go in the dataset as `prbm_vs_fea` metrics, and both
-are large enough to measure.
+On the pilot mechanisms the two agree within 3% on peak torque and about 0.05 mm (mean) on
+the coupler path. The beam FEA sees 5 to 20% more peak strain, because the bending is not
+perfectly even. Both comparisons go in the dataset as `prbm_vs_fea` metrics.
 
 **How we know it is right.** Two benchmarks, neither of them a stored number:
 
@@ -291,9 +291,10 @@ torque is `T = W·cross(H − A, û)`, with the cross product *being* the effect
 Assuming it stays at `r` would be wrong by however much the geometry rotates. A spring
 scale at a known angle is kept as a backup mode.
 
-For the pilot mechanisms the predicted peak torque is about 32 N·mm (FEA) against 48 N·mm
-(PRBM) — at a 36 mm arm, roughly 90 g versus 135 g of hanging weight. The models differ by
-far more than a set of kitchen weights resolves, so this discriminates between them.
+For the pilot mechanisms both models predict a peak torque of 31 to 40 N·mm, roughly 90 to
+110 g of hanging weight at a 36 mm arm. They agree within 3%, so a reading does not choose
+between them. It tests what they share: the modulus, and the flexure thickness, which enters
+as its cube.
 
 Record loading and unloading separately. PLA is viscoelastic so the branches will not
 coincide, and the gap between them is hysteresis — a material property, not a measurement
@@ -318,6 +319,40 @@ equations. What it does cause is out-of-plane sag, and that is a *measurement* e
 mechanism error: a marker lifted out of the calibration plane appears displaced sideways.
 The part is designed ~100× stiffer out of plane than in it (`I_out/I_in = (w/t)²`), which
 is why the 6 mm part thickness is a design rule and not an afterthought.
+
+---
+
+## 6b. Drawing it — the viewer and the figures
+
+**What it solves.** Everything above produces numbers. A supervisor meeting, a print
+session at the machine, and a README all need a picture instead.
+
+**Two outputs, one geometry.** A `ViewerScene` holds where every link and flexure sits at
+every step of the arc, the coupler paths, the strain and torque at each step, and the
+provenance. Both renderers consume it, so the HTML viewer and the paper figures cannot
+disagree about what was solved.
+
+*The viewer* is one HTML file with nothing fetched from anywhere: no CDN, no fonts, no
+server, no Python on the far end. A slider steps through precomputed FEA states — nothing is
+solved in the browser — with the flexures coloured by strain and the rigid and PRBM outlines
+over them as ghosts. It opens on a phone with no signal. A test scans the generated file for
+any external reference and fails the build over one.
+
+*The figures* come from `cmtool figures`, one command for the whole set. The point is that
+the same command run today and run after the parts are printed produces the right thing
+both times: today the measured series is absent and labelled absent, afterwards it is
+there.
+
+**The thing that took a second panel to say.** The predicted coupler paths differ by about a
+tenth of a millimetre at most across a part 140 mm wide, so drawn on top of each other they
+are one curve. The path figure therefore carries a second panel of *separation against input
+angle*, where the PRBM line sits flat on zero and the FEA line rises towards the arc ends.
+Flat-on-zero is not a missing series: with a prescribed input, stiffness cannot move the path.
+
+**Where it stops.** The viewer draws links, flexures and the base — not the input lever, the
+marker pads or the base plate outline. Those are rigidly attached to bodies already drawn,
+so they add nothing about the motion, and fetching them would pull the CAD kernel into the
+viewer for no gain.
 
 ---
 
@@ -347,8 +382,7 @@ excursion over that arc is recorded.
 > pairing all four.
 >
 > The most useful thing we found so far is a design rule that falls out of two constraints
-> in tension. Strain wants a long flexure; the pseudo-rigid-body model's validity wants a
-> short one. Eliminating the length between them gives a bound on joint rotation that
-> depends on the *adjacent link length* — so short links can't carry large rotations at any
-> flexure thickness. Our first pilot design turned out to be unbuildable for exactly that
-> reason, and the fix was redesigning the linkage, not the flexure.
+> in tension. Strain wants a long flexure; the link it sits on only has room for a short one.
+> Eliminating the length between them gives a bound on joint rotation that depends on the
+> *adjacent link length*, so short links can't carry large rotations at any flexure
+> thickness.

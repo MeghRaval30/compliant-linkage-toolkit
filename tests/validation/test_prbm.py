@@ -185,8 +185,8 @@ class TestModelSelection:
     def test_the_active_variant_is_the_one_the_fea_chose(self):
         from cmtool.flexures.prbm_models import active_long_segment_variant
 
-        assert active_long_segment_variant() == "end_moment"
-        assert select_model(0.25).name == "long_segment_end_moment"
+        assert active_long_segment_variant() == "joint"
+        assert select_model(0.25).name == "long_segment_joint"
 
     def test_selection_is_inclusive_at_the_limit(self):
         assert select_model(0.1).name == "small_length"

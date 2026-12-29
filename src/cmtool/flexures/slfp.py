@@ -90,10 +90,10 @@ class SmallLengthFlexuralPivot:
         """Torsional spring constant ``K``, in N*mm/rad.
 
         Delegated to the PRBM model, because the formula differs between the
-        small-length case (``E I / L``) and Howell's long-segment case
-        (``gamma K_Theta E I / L``). Defaults to the small-length model; callers
-        that know the length ratio should pass the model from
-        :func:`~cmtool.flexures.prbm_models.select_model`.
+        small-length case (``E I / L``) and Howell's long-segment case. Always per
+        radian of relative rotation between the two bodies joined. Defaults to the
+        small-length model; callers that know the length ratio should pass the model
+        from :func:`~cmtool.flexures.prbm_models.select_model`.
         """
         if youngs_modulus_mpa <= 0.0:
             raise ValueError("Young's modulus must be positive")
@@ -140,8 +140,8 @@ class SmallLengthFlexuralPivot:
     ) -> float:
         """Where the PRBM pivot sits, as a fraction of the flexure length from its root.
 
-        0.5 for the small-length model (the centre); ``1 - gamma`` for the
-        long-segment model, which is asymmetric.
+        0.5, the centre, for the small-length model and for a longer flexure used as
+        a joint; Howell's variants give ``1 - gamma / c_theta``.
         """
         chosen = model or PRBM_SMALL_LENGTH
         return chosen.characteristic_pivot_fraction(provenance)

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Turn a planar four-bar linkage into a flexure mechanism, see whether it can be built, and compare two models of how it behaves.">
+<meta name="cmtool-mode" content="local">
+<title>Compliant four-bar tool</title>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<link rel="preload" href="static/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="static/app.css">
+</head>
+<body>
+<a class="skip" href="#controls">Skip to the design controls</a>
+
+<header class="top">
+  <p class="brand">Compliant four-bar tool</p>
+  <nav aria-label="Sections">
+    <a href="#design">Design</a>
+    <a href="#flexures">Flexure stiffness</a>
+    <a href="#checks">Published checks</a>
+    <a href="#limits">Limits and citing</a>
+  </nav>
+</header>
+
+<main>
+  <div class="intro">
+    <h1>Replace the pins of a four-bar with flexures, and see if it can be built</h1>
+    <p class="caveat"><strong>These are predictions.</strong> No part has been printed or measured
+      yet. The material values are assumptions until you type your own.</p>
+  </div>
+
+  <section id="design" class="bench" aria-label="Design">
+    <div class="stage">
+      <div class="sheet" id="sheet">
+        <svg id="view" role="img" aria-labelledby="view-title"></svg>
+        <svg id="handles" aria-label="Joints you can move"></svg>
+        <p id="view-title" class="visually-hidden">The flexure mechanism moving through its input swing</p>
+        <p class="hint" id="drag-hint">Drag B, C, D or the tracked point P to change the design</p>
+      </div>
+      <div class="transport">
+        <button type="button" id="play" class="round" aria-label="Play"></button>
+        <input type="range" id="slider" min="0" max="1" step="0.001" value="0.5" aria-label="Input angle">
+        <output id="angle" for="slider"></output>
+      </div>
+      <div class="key" id="key"></div>
+
+      <div id="verdict" class="verdict" aria-live="polite">
+        <p class="verdict-title" id="verdict-title"></p>
+        <p id="verdict-why"></p>
+      </div>
+      <p id="status" class="status" role="status"></p>
+      <h2 class="small-title" id="models-title">Two models of the same part</h2>
+      <div class="scroll"><table id="compare" class="data" aria-labelledby="models-title"></table></div>
+      <p class="note">The <strong>pseudo-rigid-body model</strong> swaps each flexure for a pin and a
+        spring. The <strong>beam model</strong> bends each flexure along its length, with large
+        rotations. Where they agree, the simple one is enough.</p>
+    </div>
+
+    <form id="controls" class="controls" autocomplete="off" aria-label="Design controls">
+      <label class="field wide" for="preset"><span>Example</span>
+        <select id="preset"></select>
+      </label>
+      <div id="groups"></div>
+      <div class="actions">
+        <button type="button" id="copy-link">Copy link to this design</button>
+        <button type="button" id="save">Save design</button>
+        <button type="button" id="open">Open design</button>
+        <button type="button" id="csv">Download results (CSV)</button>
+        <button type="button" class="cad" data-kind="stl">Download STL</button>
+        <button type="button" class="cad" data-kind="step">Download STEP</button>
+        <button type="button" class="cad" data-kind="sheet">Download print sheet</button>
+        <input type="file" id="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="note" id="cad-note"></p>
+    </form>
+  </section>
+
+  <section class="block" aria-labelledby="swing-title">
+    <h2 id="swing-title">Through the swing</h2>
+    <div class="charts">
+      <figure><figcaption>Size of the input torque (N·mm)</figcaption>
+        <div class="live" id="torque-live"></div><svg id="torque" class="chart"></svg></figure>
+      <figure><figcaption>Tracked point, distance from the pin-jointed path (mm)</figcaption>
+        <div class="live" id="offset-live"></div><svg id="offset" class="chart"></svg></figure>
+      <figure><figcaption>Peak strain in each flexure, beam model (%)</figcaption>
+        <div class="live" id="strain-live"></div><svg id="strain" class="chart"></svg></figure>
+    </div>
+    <p class="note">Move along a chart to move the mechanism. The pseudo-rigid-body path lies
+      exactly on the pin-jointed path: with one prescribed input and no load, stiffness cannot
+      move it. Only stretching and uneven bending can, and only the beam model has those.</p>
+    <h3>Joint by joint</h3>
+    <div class="scroll"><table id="joints" class="data"></table></div>
+  </section>
+
+  <section id="flexures" class="block" aria-labelledby="flexures-title">
+    <h2 id="flexures-title">First-order stiffness of each flexure</h2>
+    <p class="lead">For small loads, the free end of a flexure moves in proportion to the load. This
+      matrix holds all of it: push along the flexure, push across it, or turn it.</p>
+    <div class="flex-layout">
+      <div>
+        <div class="choices" id="flex-choices"></div>
+        <div class="scroll"><table id="matrix" class="data matrix"></table></div>
+        <p id="flex-words"></p>
+        <p class="note" id="flex-check"></p>
+      </div>
+      <svg id="flex-sketch" viewBox="0 0 320 170" role="img" aria-label="A flexure clamped on the left. x runs along it, y across it."></svg>
+    </div>
+  </section>
+
+  <section id="checks" class="block" aria-labelledby="checks-title">
+    <h2 id="checks-title">Checked against published cases</h2>
+    <p class="lead">We recreated cases whose dimensions, stiffness and loads are given in print, and
+      report the difference, good or bad. The authors have not reviewed or endorsed this.</p>
+    <div id="cases"></div>
+  </section>
+
+  <section id="limits" class="block" aria-labelledby="limits-title">
+    <h2 id="limits-title">Limits and citing</h2>
+    <div class="columns">
+      <div>
+        <h3>What this can and cannot tell you</h3>
+        <ul>
+          <li>Planar four-bars only, with one straight flexure of constant thickness at each joint.</li>
+          <li>"Can be built" means two things: the bending strain stays inside the limit, and each
+            flexure fits on its links. It does not check fatigue, creep, stress at sharp corners,
+            sideways buckling, or whether links collide.</li>
+          <li>The material is linear elastic and the same everywhere. Printed plastic is neither.</li>
+          <li>Loads are quasi-static. There is no output load, gravity, friction or inertia.</li>
+          <li>Everything is in the plane. Sag and twist are not modelled.</li>
+          <li>No prediction here has been compared with a printed part yet.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>How to cite</h3>
+        <p id="cite"></p>
+        <h3>Where the methods come from</h3>
+        <ul id="sources"></ul>
+        <p id="repo"></p>
+      </div>
+    </div>
+    <p class="note" id="build"></p>
+  </section>
+</main>
+
+<script src="shared/scene_draw.js"></script>
+<script src="static/backend.js"></script>
+<script src="static/app.js"></script>
+</body>
+</html>

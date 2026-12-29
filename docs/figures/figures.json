@@ -1,0 +1,190 @@
+{
+  "generated": [
+    {
+      "name": "path_overlay",
+      "produced": true,
+      "path": "/tmp/gen2/path_overlay.png",
+      "reason": null,
+      "missing": [
+        "measured"
+      ],
+      "inputs": {
+        "design": "fb_02_0052",
+        "states": 41
+      }
+    },
+    {
+      "name": "torque_curves",
+      "produced": true,
+      "path": "/tmp/gen2/torque_curves.png",
+      "reason": null,
+      "missing": [
+        "measured"
+      ],
+      "inputs": {
+        "design": "fb_02_0052",
+        "n_readings": 0
+      }
+    },
+    {
+      "name": "strain",
+      "produced": true,
+      "path": "/tmp/gen2/strain.png",
+      "reason": null,
+      "missing": [
+        "measured_allowable_strain"
+      ],
+      "inputs": {
+        "design": "fb_02_0052",
+        "allowable_strain": 0.01,
+        "peaks": {
+          "A": 0.7391876936111791,
+          "B": 0.7295948824550901,
+          "C": 0.7240421584006007,
+          "D": 0.7240691957023144
+        }
+      }
+    },
+    {
+      "name": "feasibility",
+      "produced": true,
+      "path": "/tmp/gen2/feasibility.png",
+      "reason": null,
+      "missing": [],
+      "inputs": {
+        "designs": [
+          "fb_02_0052",
+          "fb_02_0090",
+          "fb_02_0203"
+        ]
+      }
+    },
+    {
+      "name": "design_rule",
+      "produced": true,
+      "path": "/tmp/gen2/design_rule.png",
+      "reason": null,
+      "missing": [
+        "measured_allowable_strain"
+      ],
+      "inputs": {
+        "allowable_strain": 0.01,
+        "designs": [
+          {
+            "design": "fb_02_0052",
+            "joint": "A",
+            "link_mm": 67.2990062883991,
+            "excursion_deg": 21.710449218750018
+          },
+          {
+            "design": "fb_02_0090",
+            "joint": "C",
+            "link_mm": 64.6208370952595,
+            "excursion_deg": 21.946609847401632
+          },
+          {
+            "design": "fb_02_0203",
+            "joint": "D",
+            "link_mm": 67.63085563418792,
+            "excursion_deg": 21.97074440604121
+          }
+        ]
+      }
+    },
+    {
+      "name": "conversion_artefact",
+      "produced": true,
+      "path": "/tmp/gen2/conversion_artefact.png",
+      "reason": null,
+      "missing": [],
+      "inputs": {
+        "design": "fb_02_0052",
+        "mean_mm": 1.063873699137361,
+        "max_mm": 2.2054887369295457,
+        "flexure_length_mm": [
+          7.47586115336091,
+          8.740696005604892
+        ]
+      }
+    },
+    {
+      "name": "uncertainty",
+      "produced": false,
+      "path": null,
+      "reason": "no tracking uncertainty report: run 'cmtool uncertainty --static/--circle --json out/uncertainty.json' on real footage and pass it with --uncertainty",
+      "missing": [
+        "measured"
+      ],
+      "inputs": {}
+    },
+    {
+      "name": "prbm_variant",
+      "produced": true,
+      "path": "/tmp/gen2/prbm_variant.png",
+      "reason": null,
+      "missing": [],
+      "inputs": {
+        "load_ratios": [
+          0.0,
+          0.05,
+          0.1,
+          0.2,
+          0.5,
+          1.0,
+          2.0,
+          5.0
+        ],
+        "joint_load_ratio": 0.1,
+        "fitted_at_joint": {
+          "load_ratio": 0.1,
+          "gamma": 0.7541990779520342,
+          "pivot_fraction": 0.24580092204796578,
+          "stiffness_multiple_of_ei_over_l": 1.5232759985924675,
+          "fit_rms_over_length": 3.735042765483117e-05,
+          "joint_pivot_fraction": 0.48296846869097065,
+          "joint_stiffness_multiple_of_ei_over_l": 1.000746133951218
+        },
+        "recommended": "end_moment",
+        "stiffness_errors": {
+          "end_moment": 0.0007455776504197833,
+          "end_force": 0.463853138880352
+        }
+      }
+    }
+  ],
+  "provenance": {
+    "config_hash": "ecf9b14c9554fa9543f570cafc5e0ce60e1c6c6e1d2acf98941edfc24d111968",
+    "code_commit": "6995b36c28532a73f0c486f7e1657a9dab0cd02e",
+    "version": "0.1.0.dev0",
+    "seed": null,
+    "created_utc": "2026-12-28T09:24:07+00:00",
+    "placeholders_used": [
+      "kobra2_neo.design_rules.min_flexure_thickness_mm",
+      "PLA.properties.allowable_strain",
+      "PLA.properties.youngs_modulus_MPa"
+    ],
+    "user_supplied": {},
+    "is_physical": false,
+    "notes": {
+      "figures": [
+        "fb_02_0052",
+        "fb_02_0090",
+        "fb_02_0203"
+      ]
+    }
+  },
+  "theme": "light",
+  "column": "single",
+  "figure_width_in": 3.4,
+  "formats": [
+    "png"
+  ],
+  "designs": [
+    "fb_02_0052",
+    "fb_02_0090",
+    "fb_02_0203"
+  ],
+  "measured_path": null,
+  "n_torque_readings": 0,
+  "has_uncertainty_report": false
+}

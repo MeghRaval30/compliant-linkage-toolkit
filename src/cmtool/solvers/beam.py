@@ -36,11 +36,12 @@ converged state, because a good initial guess is what keeps Newton in its basin.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any
 
 import numpy as np
 
-from cmtool.core.units import FloatArray, wrap_to_pi
+from cmtool.core.units import FloatArray, IntArray, wrap_to_pi
 
 #: Degrees of freedom per node: horizontal, vertical, rotation.
 DOF_PER_NODE = 3
@@ -74,6 +75,17 @@ class BeamSection:
             second_moment_mm4=width_mm * thickness_mm**3 / 12.0,
             youngs_modulus_mpa=youngs_modulus_mpa,
         )
+
+    @property
+    def in_plane_thickness_mm(self) -> float:
+        """In-plane depth ``t``, recovered as ``sqrt(12 I / A)``.
+
+        Exact for a rectangle, since ``A = t w`` and ``I = w t^3 / 12`` give
+        ``12 I / A = t^2``. Every section this solver builds is rectangular, and
+        recovering ``t`` this way means the element carries its own thickness
+        rather than the callers having to track it alongside.
+        """
+        return float(np.sqrt(12.0 * self.second_moment_mm4 / self.area_mm2))
 
     @property
     def ea(self) -> float:
@@ -134,132 +146,131 @@ class BeamModel:
 
     # ------------------------------------------------------------- assembly
 
-    def internal_force_and_tangent(self, displacement: FloatArray) -> tuple[FloatArray, FloatArray]:
-        """Assemble the internal force vector and tangent stiffness matrix."""
-        force = np.zeros(self.n_dof)
-        tangent = np.zeros((self.n_dof, self.n_dof))
+    @cached_property
+    def _topology(self) -> _Topology:
+        """Per-element arrays that do not change during a solve."""
+        pairs = np.asarray(self.elements, dtype=int).reshape(-1, 2)
+        ref = self.nodes[pairs[:, 1]] - self.nodes[pairs[:, 0]]
+        length0 = np.hypot(ref[:, 0], ref[:, 1])
+        if np.any(length0 <= 0.0):
+            raise ValueError("beam element has zero length")
+        dofs = np.concatenate(
+            [
+                pairs[:, [0]] * DOF_PER_NODE + np.arange(DOF_PER_NODE),
+                pairs[:, [1]] * DOF_PER_NODE + np.arange(DOF_PER_NODE),
+            ],
+            axis=1,
+        )
+        ea = np.array([section.ea for section in self.sections])
+        ei = np.array([section.ei for section in self.sections])
+        k_local = np.zeros((len(pairs), 3, 3))
+        k_local[:, 0, 0] = ea / length0
+        k_local[:, 1, 1] = k_local[:, 2, 2] = 4.0 * ei / length0
+        k_local[:, 1, 2] = k_local[:, 2, 1] = 2.0 * ei / length0
+        return _Topology(
+            pairs=pairs,
+            dofs=dofs,
+            length0=length0,
+            beta0=np.arctan2(ref[:, 1], ref[:, 0]),
+            k_local=k_local,
+        )
+
+    def _local_deformations(
+        self, displacement: FloatArray
+    ) -> tuple[FloatArray, FloatArray, FloatArray]:
+        """Return ``(local, length, beta)`` for every element at once.
+
+        ``local[:, 0]`` is the axial stretch and ``local[:, 1:]`` the two end
+        rotations relative to the frame that rotates with the element.
+        """
+        topology = self._topology
+        first, second = topology.pairs.T
         coords = self.deformed_nodes(displacement)
         rotations = self.node_rotations(displacement)
+        current = coords[second] - coords[first]
+        length = np.hypot(current[:, 0], current[:, 1])
+        if np.any(length <= 0.0):
+            raise ValueError("beam element has zero length")
+        beta = np.arctan2(current[:, 1], current[:, 0])
+        alpha = np.asarray(wrap_to_pi(beta - topology.beta0))
+        local = np.stack(
+            [
+                length - topology.length0,
+                np.asarray(wrap_to_pi(rotations[first] - alpha)),
+                np.asarray(wrap_to_pi(rotations[second] - alpha)),
+            ],
+            axis=1,
+        )
+        return local, length, beta
 
-        for (first, second), section in zip(self.elements, self.sections, strict=True):
-            index = [
-                self.dof(first, 0),
-                self.dof(first, 1),
-                self.dof(first, 2),
-                self.dof(second, 0),
-                self.dof(second, 1),
-                self.dof(second, 2),
-            ]
-            f_e, k_e = _element(
-                self.nodes[first],
-                self.nodes[second],
-                coords[first],
-                coords[second],
-                float(rotations[first]),
-                float(rotations[second]),
-                section,
-            )
-            force[np.ix_(index)] += f_e
-            tangent[np.ix_(index, index)] += k_e
+    def internal_force_and_tangent(self, displacement: FloatArray) -> tuple[FloatArray, FloatArray]:
+        """Assemble the internal force vector and tangent stiffness matrix."""
+        topology = self._topology
+        local, length, beta = self._local_deformations(displacement)
+        cos_b, sin_b, zero = np.cos(beta), np.sin(beta), np.zeros_like(beta)
+        f_local = np.einsum("eij,ej->ei", topology.k_local, local)
 
+        # Derivatives of the local deformations with respect to the global DOFs.
+        r = np.stack([-cos_b, -sin_b, zero, cos_b, sin_b, zero], axis=1)
+        o = np.stack([sin_b, -cos_b, zero, -sin_b, cos_b, zero], axis=1)
+        z = o / length[:, None]
+        b_matrix = np.stack([r, -z, -z], axis=1)
+        b_matrix[:, 1, 2] += 1.0
+        b_matrix[:, 2, 5] += 1.0
+
+        element_force = np.einsum("eji,ej->ei", b_matrix, f_local)
+        # Geometric stiffness: d(B)/d(d) contracted with the local forces. Without
+        # these terms Newton still converges, but linearly instead of quadratically.
+        outer_oo = np.einsum("ei,ej->eij", o, o)
+        outer_ro = np.einsum("ei,ej->eij", r, o)
+        element_tangent = (
+            np.einsum("eji,ejk,ekl->eil", b_matrix, topology.k_local, b_matrix)
+            + (f_local[:, 0] / length)[:, None, None] * outer_oo
+            + ((f_local[:, 1] + f_local[:, 2]) / length**2)[:, None, None]
+            * (outer_ro + outer_ro.transpose(0, 2, 1))
+        )
+
+        force = np.zeros(self.n_dof)
+        tangent = np.zeros((self.n_dof, self.n_dof))
+        np.add.at(force, topology.dofs, element_force)
+        np.add.at(tangent, (topology.dofs[:, :, None], topology.dofs[:, None, :]), element_tangent)
         return force, tangent
 
+    def roundoff_force(self) -> float:
+        """Smallest out-of-balance force double precision can resolve on this mesh.
+
+        An element's axial force is ``EA/L0`` times the difference of two nearly
+        equal lengths, so coordinates of size ``x`` leave an error near
+        ``eps * x * EA/L0`` however many Newton iterations are spent.
+        """
+        reach = float(np.max(np.abs(self.nodes))) if self.nodes.size else 0.0
+        stiffest = float(np.max(self._topology.k_local[:, 0, 0]))
+        return 64.0 * float(np.finfo(float).eps) * stiffest * reach
+
     def element_curvatures(self, displacement: FloatArray) -> FloatArray:
-        """Mean curvature of each element, in 1/mm.
+        """Peak curvature of each element, in 1/mm.
 
         Taken from the element's local end rotations, so it is the curvature the
         element's own bending energy corresponds to. Peak bending strain in a
         section of thickness ``t`` is ``t/2`` times this.
         """
-        coords = self.deformed_nodes(displacement)
-        rotations = self.node_rotations(displacement)
-        out = np.zeros(len(self.elements))
-
-        for index, (first, second) in enumerate(self.elements):
-            local, length0, _, _ = _local_deformations(
-                self.nodes[first],
-                self.nodes[second],
-                coords[first],
-                coords[second],
-                float(rotations[first]),
-                float(rotations[second]),
-            )
-            # Linear curvature field over the element; mean magnitude of its ends.
-            kappa1 = (-4.0 * local[1] - 2.0 * local[2]) / length0
-            kappa2 = (2.0 * local[1] + 4.0 * local[2]) / length0
-            out[index] = max(abs(kappa1), abs(kappa2))
-        return out
+        local, _, _ = self._local_deformations(displacement)
+        length0 = self._topology.length0
+        # Linear curvature field over the element; the larger magnitude of its ends.
+        kappa1 = (-4.0 * local[:, 1] - 2.0 * local[:, 2]) / length0
+        kappa2 = (2.0 * local[:, 1] + 4.0 * local[:, 2]) / length0
+        return np.asarray(np.maximum(np.abs(kappa1), np.abs(kappa2)), dtype=float)
 
 
-def _local_deformations(
-    node0_a: FloatArray,
-    node0_b: FloatArray,
-    pos_a: FloatArray,
-    pos_b: FloatArray,
-    rot_a: float,
-    rot_b: float,
-) -> tuple[FloatArray, float, float, float]:
-    """Return ``(local_deformations, L0, Ln, beta)`` for one element."""
-    ref = np.asarray(node0_b, dtype=float) - np.asarray(node0_a, dtype=float)
-    cur = np.asarray(pos_b, dtype=float) - np.asarray(pos_a, dtype=float)
-    length0 = float(np.linalg.norm(ref))
-    length = float(np.linalg.norm(cur))
-    if length0 <= 0.0 or length <= 0.0:
-        raise ValueError("beam element has zero length")
+@dataclass(frozen=True)
+class _Topology:
+    """Element arrays fixed by the undeformed mesh."""
 
-    beta0 = float(np.arctan2(ref[1], ref[0]))
-    beta = float(np.arctan2(cur[1], cur[0]))
-    alpha = float(wrap_to_pi(beta - beta0))
-
-    local = np.array(
-        [
-            length - length0,
-            float(wrap_to_pi(rot_a - alpha)),
-            float(wrap_to_pi(rot_b - alpha)),
-        ]
-    )
-    return local, length0, length, beta
-
-
-def _element(
-    node0_a: FloatArray,
-    node0_b: FloatArray,
-    pos_a: FloatArray,
-    pos_b: FloatArray,
-    rot_a: float,
-    rot_b: float,
-    section: BeamSection,
-) -> tuple[FloatArray, FloatArray]:
-    """Return the internal force and tangent stiffness of one co-rotational beam element."""
-    local, length0, length, beta = _local_deformations(node0_a, node0_b, pos_a, pos_b, rot_a, rot_b)
-    cos_b, sin_b = np.cos(beta), np.sin(beta)
-
-    k_local = np.array(
-        [
-            [section.ea / length0, 0.0, 0.0],
-            [0.0, 4.0 * section.ei / length0, 2.0 * section.ei / length0],
-            [0.0, 2.0 * section.ei / length0, 4.0 * section.ei / length0],
-        ]
-    )
-    f_local = k_local @ local
-
-    # Derivatives of the local deformations with respect to the global DOFs.
-    r = np.array([-cos_b, -sin_b, 0.0, cos_b, sin_b, 0.0])
-    o = np.array([sin_b, -cos_b, 0.0, -sin_b, cos_b, 0.0])
-    z = o / length
-    e1 = np.array([0.0, 0.0, 1.0, 0.0, 0.0, 0.0])
-    e2 = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 1.0])
-    b_matrix = np.vstack([r, e1 - z, e2 - z])
-
-    force = b_matrix.T @ f_local
-
-    axial, moment_a, moment_b = f_local
-    # Geometric stiffness: d(B)/d(d) contracted with the local forces. Without
-    # these terms Newton still converges, but linearly instead of quadratically.
-    tangent = b_matrix.T @ k_local @ b_matrix
-    tangent += axial * np.outer(o, o) / length
-    tangent += (moment_a + moment_b) * (np.outer(r, o) + np.outer(o, r)) / length**2
-    return force, tangent
+    pairs: IntArray
+    dofs: IntArray
+    length0: FloatArray
+    beta0: FloatArray
+    k_local: FloatArray
 
 
 @dataclass
@@ -315,8 +326,9 @@ def solve(
         Number of load increments. More steps cost time but widen the basin of
         convergence; a flexure bent through a large angle needs several.
     tolerance
-        Convergence test on the free-DOF residual norm, relative to the applied
-        load scale.
+        Convergence test on the free-DOF residual norm, relative to the size of
+        the forces in play: the applied load or the internal force, whichever is
+        larger. Never tighter than double precision can resolve on this mesh.
 
     Returns
     -------
@@ -353,7 +365,8 @@ def solve(
     outcome = SolveOutcome(
         displacement=displacement, reaction=np.zeros(n_dof), converged=False, steps=steps
     )
-    scale = max(float(np.linalg.norm(external_full)), 1.0)
+    applied = float(np.linalg.norm(external_full))
+    roundoff = model.roundoff_force()
 
     for step in range(1, steps + 1):
         fraction = step / steps
@@ -371,8 +384,10 @@ def solve(
                 outcome.residuals.append(0.0)
                 break
 
-            norm = float(np.linalg.norm(residual[free])) / scale
-            if norm < tolerance:
+            size = float(np.linalg.norm(residual[free]))
+            scale = max(applied, float(np.linalg.norm(internal)), 1e-300)
+            norm = size / scale
+            if norm < tolerance or size < roundoff:
                 converged = True
                 outcome.iterations.append(iteration)
                 outcome.residuals.append(norm)

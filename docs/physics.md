@@ -5,8 +5,9 @@ where each model stops being valid. Every number the toolkit produces should be 
 to something written down here.
 
 > **Status.** Rigid kinematics (A1), flexure sizing and feasibility (A2), the PRBM
-> quasi-static solver (A3) and the nonlinear beam FEA (A4) are implemented and validated.
-> Camera tracking (A5) is specified here but not yet written.
+> quasi-static solver (A3), the nonlinear beam FEA (A4) and camera tracking (A5) are all
+> implemented and validated. The viewer and figure scripts draw from them (A6). What is
+> not yet done is physical: nothing has been printed or measured.
 
 ---
 
@@ -100,58 +101,84 @@ the single most important number for feasibility filtering, since it sets the ma
 excursion. It will come from the cantilever strip tests plus a deliberate flexure-to-failure
 test (A3, week 3).
 
-## 5. Two PRBM models, and why validity is metadata
+## 5. The pseudo-rigid-body model, and what angle it is per radian of
 
-### The models
+### Two angles
 
-A prismatic flexure is one piece of geometry with **two** pseudo-rigid-body models,
-selected by the length ratio `L_flexure / L_link`:
+Howell replaces a cantilever flexure by a rigid link of length `γL`, pinned `(1 − γ)L` from
+the root, with a torsion spring. His constants are per radian of **`Θ`, the rotation of that
+fictitious link**:
 
-| | pivot from the root | stiffness | γ, K_Θ |
+| loading at the tip | γ | K_Θ | moment per radian of `Θ` | c_Θ |
+|---|---|---|---|---|
+| transverse force | 0.85 | 2.65 | `γ K_Θ EI/L` = 2.25 EI/L | 1.24 |
+| pure moment | 0.7346 | 1.5164 | `K_Θ EI/L` = 1.52 EI/L | 1.5164 |
+
+A flexure used as a **joint** is clamped to a body at each end. What the mechanism sees is
+the rotation of one body relative to the other, and that is the flexure's **end slope**
+`θ₀ = c_Θ Θ`, not `Θ`. In those terms:
+
+- the tip moves sideways by `γLΘ` while the attached body turns by `c_Θ Θ`, so the body
+  turns about a point `(γ / c_Θ) L` back from the tip;
+- a pure moment is the same about any point, so `K = K_Θ / c_Θ · EI/L`;
+- a transverse force has a moment that depends on the pivot, so `K = γ K_Θ / c_Θ² · EI/L`.
+
+For the end-moment case this gives a pivot at 0.516 L and `K = 1.000 EI/L`. Elementary beam
+theory gives the same without any fitted constant: `θ₀ = ML/EI` at any angle, turning about
+the middle for small angles. The 0.016 L difference in pivot comes from fitting constants
+out to large angles, and it is not negligible here: it would move the coupler path by more
+than the real difference between the two models.
+
+### What the toolkit uses
+
+| model | when | pivot from the root | stiffness, per radian of joint rotation |
 |---|---|---|---|
-| `small_length` | `0.5 L` (the centre) | `K = E I / L` | — |
-| `long_segment`, end force | `(1 − γ) L` = 0.15 L | `K = γ·K_Θ·E I / L` = 2.25 EI/L | 0.85, 2.65 |
-| `long_segment`, end moment | `(1 − γ) L` = 0.265 L | `K = K_Θ·E I / L` = 1.52 EI/L | 0.7346, 1.5164 |
+| `small_length` | `L/l ≤ 0.1` | 0.5 L | `EI/L` |
+| `long_segment_joint` | `L/l > 0.1` | 0.5 L | `EI/L` |
 
-with `I = w t³ / 12`. Two things here are easy to get wrong.
+They predict the same thing, so nothing jumps at the switch. The second name records that
+the flexure is no longer short compared with its links, and carries a warning angle. Howell's
+two variants stay registered for comparison.
 
-**The stiffness formula differs by loading case.** End force multiplies by γ; end moment
-does not. Multiplying the two end-moment constants together gives ≈1.11, which looks as
-though it would erase the step at the model boundary. It does not — the correct
-end-moment stiffness is 1.52 EI/L.
+### A mistake we made, and its size
 
-**The pivot is at `(1 − γ) L` from the root, not `γ L`.** The rigid link of length `γL`
-runs from the pivot to the tip, so the pivot is that far *back*. Fitting the exact
-circular arc with the pivot at `(1−γ)L` reproduces the tip path to 2×10⁻⁴ L; the other
-convention is off by 0.15 L, about 900× worse, and for γ = 0.85 the rigid link is then too
-short to reach the tip at all.
+Until 28 December 2026 the toolkit applied `K_Θ` and `γ` directly to the joint rotation.
+Torque came out too high by about `c_Θ`, and each flexure was placed 0.24 L off its pivot.
+The difference between the PRBM and the beam FEA was then read as physics:
 
-### Which variant, and how we know
+| design | peak torque, PRBM / FEA, before | now | path gap (mean), before | now |
+|---|---|---|---|---|
+| `fb_02_0052` | 1.51 | 1.01 | 0.448 mm | 0.043 mm |
+| `fb_02_0090` | 1.69 | 1.03 | 0.150 mm | 0.047 mm |
+| `fb_02_0203` | 1.63 | 1.01 | 0.202 mm | 0.042 mm |
+| `demo_pair` | 1.52 | 1.02 | 0.318 mm | 0.061 mm |
 
-**The end-moment variant.** Not assumed — determined by our own beam FEA
-(`cmtool prbm-study`), which loads a cantilever flexure with a tip moment `M` and
-transverse force `P` at ratio `λ = PL/M` and fits γ and K to the resulting tip path:
+No part had been printed, so no measurement was affected. The clue was the first column: it
+sits near 1.516, which is `c_Θ` itself. Tests now pin the joint stiffness and pivot to beam
+theory and the two models to each other.
 
-| λ = PL/M | γ | K/(EI/L) |
-|---|---|---|
-| 0 (pure moment) | 0.749 | 1.500 |
-| **0.1 (a flexure joint)** | **0.754** | **1.523** |
-| 1.0 | 0.783 | 1.676 |
-| 5.0 (force-heavy) | 0.819 | 1.949 |
+### Which loading a joint sees
 
-A flexure joint is **moment-dominated**. Under no external load the only forces in a
-compliant four-bar are those bending the other flexures, so the moment a flexure carries
-is of order `K·Δφ ~ (EI/L)Δφ` while the transverse force is of order that divided by a
-link length. Their ratio is `λ ~ L/l` — the flexure's own length ratio, about 0.1.
+Under no external load the only forces in a compliant four-bar are those bending the other
+flexures. The moment a flexure carries is of order `(EI/L)Δφ` and the transverse force is
+that over a link length, so their ratio is `λ = PL/M ~ L/l`, about 0.1: mostly moment.
+`cmtool prbm-study` loads a cantilever at different `λ` in the beam FEA and reads the result
+both ways (fitted out to a 40° end slope):
 
-At λ = 0.1 the end-moment variant is within **0.5%** on stiffness; end-force is off by
-**48%**.
+| λ = PL/M | γ | K per rad of Θ, ×EI/L | joint pivot / L | joint K, ×EI/L |
+|---|---|---|---|---|
+| 0 (pure moment) | 0.749 | 1.500 | 0.492 | 1.000 |
+| **0.1 (a flexure joint)** | **0.754** | **1.523** | **0.483** | **1.001** |
+| 1.0 | 0.783 | 1.676 | 0.429 | 1.035 |
+| 5.0 (mostly force) | 0.819 | 1.949 | 0.329 | 1.176 |
 
-The end-moment constants are independently corroborated twice over: the exact circular arc
-gives γ → 3/4 and K_Θ → 3/2 analytically in the small-angle limit, and the FEA fit gives
-0.749 / 1.500. Both agree with the published 0.7346 / 1.5164 to about 2%. The end-force
-constants are corroborated in *trend* but not to that precision, because the sweep does not
-reach the pure-force limit; that stays open.
+The last two columns are why the correction matters most when an **output load** is applied:
+`λ` grows, and a pin at the middle with `EI/L` becomes a worse description. The toolkit does
+not model output loads yet.
+
+The first two columns also corroborate Howell's end-moment constants to about 2%, as does
+the exact circular arc, which gives `γ → 3/4` and `K_Θ → 3/2` in the small-angle limit. The
+end-force constants are corroborated in trend only, since the sweep stops short of pure force.
 
 ### Validity does not filter
 
@@ -176,28 +203,12 @@ whole design space.
 Feasibility is these two, and nothing else. A joint's **utilisation** is their ratio; above
 1.0 it cannot be built.
 
-### The discontinuity at the switch
-
-The two models still do not agree where they meet. With the end-moment variant the step is
-`1.52×` rather than the `2.25×` the end-force variant would give — a real improvement, and
-one that came out of choosing the variant on evidence, but not an elimination. Physical
-stiffness does not jump at all, so neither model is trustworthy right at the threshold.
-
-These samples are **flagged** (`near_model_boundary`) rather than blended. Blending would
-be inventing a model, and inventing a model is the same sin as inventing a measurement.
-Resolving that region is one of the things A4 is for.
-
 ### What is recorded per sample
 
 `length_ratio`, `small_length_limit`, the `model` chosen (including its variant),
 `is_small_length`, `near_model_boundary`, `within_model_angle`, `model_verified`,
 `slenderness`, and the `pivot_fraction` the chosen model puts the characteristic pivot at.
-
-That last one matters for geometry as well as kinematics: **pivot matching places the
-flexure so the *model's* pivot lands on the rigid joint**, which means centring it only for
-the small-length model. A long segment pivots at `(1−γ)L ≈ 0.265 L` from its root, so the
-strip sits asymmetrically about the joint. Centring one would put its pivot about 0.24 L
-away from where the kinematics assume it is.
+Placement reads that fraction, so a flexure type that pivots elsewhere is still placed right.
 
 Phase A *prefers* small-length designs for pilot prints — the search ranks them higher —
 but keeps the rest.
@@ -207,8 +218,8 @@ but keeps the rest.
 This is a conversion rule, not a physical model, but getting it wrong would look like
 physics.
 
-For a small-length flexural pivot the PRBM characteristic pivot is at the **centre of the
-flexure**, not at the original rigid joint coordinate. If flexures are dropped in by
+A flexure joint's characteristic pivot is at the **centre of the flexure**, not at the
+original rigid joint coordinate. If flexures are dropped in by
 extending links to the old joint locations, every one of the four effective link lengths
 changes by roughly `L_flexure / 2`, and the compliant coupler path is displaced *before any
 physics enters*.
@@ -321,3 +332,72 @@ anything that claims to be a physical result.
 
 The rigid kinematic solver uses no material data at all, so its results are always
 `is_physical = True`. The rigid path is pure geometry.
+
+---
+
+## 9b. First-order stiffness of one flexure
+
+`cmtool.flexures.compliance` gives the 3×3 matrix relating small loads `(fx, fy, m)` at a
+point attached to a flexure's free end to that point's motion `(δx, δy, θ)`. At the middle of
+a straight flexure lying along x it is diagonal:
+
+```
+C = diag( L/EA ,  L³/12EI ,  L/EI )
+```
+
+Standard Euler-Bernoulli theory: bending and axial stretch, **no transverse shear**, which is
+the right idealisation here because `L/t` is above 10. The same matrix is read independently
+off the nonlinear beam solver's tangent at rest, and the two agree to round-off. Series and
+parallel combinations and circular arcs are included, and are checked against published cases
+in [validation.md](validation.md).
+
+It is a first-order result. After a few degrees of bending the tangent stiffness is no longer
+this matrix, and the beam solver is the reference.
+
+## 10. Comparing two paths
+
+The project's headline number is a distance between two curves, so it is worth being
+explicit about which distance.
+
+**Pointwise, at matched input angles.** Mean, max and RMS of `|a(theta) - b(theta)|`. This
+is the honest comparison when both curves are parameterised the same way, and it is what
+the sample schema stores as `prbm_vs_fea_mean_mm` and `prbm_vs_fea_max_mm`. It requires
+matched sampling; `resample_to_angles()` exists for when the sampling differs, which it
+always does between a solver sweep and a measured take.
+
+**Discrete Frechet.** The shortest leash needed to walk both curves forward together. It
+compares curves as *shapes*, ignoring how each was sampled, which is what makes it the
+right measure against a measured path whose frames land wherever the camera caught them.
+`prbm_vs_fea_frechet_mm`.
+
+The two are kept apart rather than averaged, because a pointwise comparison of two curves
+sampled at different rates is a common way to manufacture a discrepancy that is not there.
+
+**One caveat with teeth.** The implementation is the *discrete* Frechet distance: the
+walkers stop at vertices, never partway along an edge. It therefore overstates the
+continuous distance by at most the coarser curve's vertex spacing — two parallel lines
+2 mm apart, sampled every 1 mm against every 0.1 mm, measure 2.06 mm. Curves sampled at
+**matched** angles are unaffected, since walking them in step is an admissible coupling, so
+a matched comparison never reports more than its own pointwise maximum. When there are no
+angles to match on — a measured take whose lever could not be read — the residual inflation
+is part of the reported figure and is stated as such.
+
+## 11. What the viewer and the figures may not do
+
+Drawing is where invented data is easiest to introduce and hardest to notice, so the same
+two rules apply to `cmtool.viz` as to everything else:
+
+- **A missing series is absent, never zero.** No measured curve is drawn until one exists.
+  The absence is stated in words on the figure and recorded in `figures.json`, and the Phase
+  A go/no-go figure is *skipped entirely* rather than drawn from the synthetic harness — that
+  harness validates the tracking software, not the rig.
+- **A caveat that is not true is also a misstatement.** `cmtool prbm-study` fits
+  dimensionless constants, so no config quantity reaches it and its figure carries no
+  placeholder caveat. Stamping one on would overstate the uncertainty as surely as omitting
+  one understates it.
+- **Exaggeration is labelled.** A 0.6 mm flexure beside an 8 mm link is invisible at page
+  scale, so the viewer draws flexures at a minimum on-screen width. The legend says so,
+  gives the true thickness, and a toggle turns it off.
+- **The strain colour ramp is normalised against `allowable_strain`.** While that is a
+  placeholder the ramp is a relative scale with no physical meaning, and every renderer says
+  so on the page.

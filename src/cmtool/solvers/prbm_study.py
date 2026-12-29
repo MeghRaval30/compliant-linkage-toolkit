@@ -51,12 +51,21 @@ JOINT_LOAD_RATIO = 0.1
 
 @dataclass(frozen=True)
 class FittedPrbm:
-    """PRBM constants fitted to a beam FEA tip path."""
+    """PRBM constants fitted to a beam FEA tip path.
+
+    ``gamma`` and ``stiffness_multiple`` are in Howell's convention, per radian of
+    the pseudo-rigid-body angle ``Theta``, so they can be compared with his tables.
+    ``joint_pivot_fraction`` and ``joint_stiffness_multiple`` are what a mechanism
+    needs: the point the attached body turns about, and the moment about it per
+    radian that body turns.
+    """
 
     load_ratio: float
     gamma: float
     stiffness_multiple: float
     fit_rms_over_length: float
+    joint_pivot_fraction: float
+    joint_stiffness_multiple: float
 
     @property
     def pivot_fraction(self) -> float:
@@ -71,6 +80,8 @@ class FittedPrbm:
             "pivot_fraction": self.pivot_fraction,
             "stiffness_multiple_of_ei_over_l": self.stiffness_multiple,
             "fit_rms_over_length": self.fit_rms_over_length,
+            "joint_pivot_fraction": self.joint_pivot_fraction,
+            "joint_stiffness_multiple_of_ei_over_l": self.joint_stiffness_multiple,
         }
 
 
@@ -81,11 +92,12 @@ def _tip_path(
     max_tip_angle_deg: float,
     n_elements: int,
     n_levels: int,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Return the applied moments and the corresponding FEA tip positions."""
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return the applied moments, and the FEA tip positions and end slopes."""
     peak = np.radians(max_tip_angle_deg) * section.ei / length_mm
     moments = np.linspace(0.15, 1.0, n_levels) * peak
     tips = []
+    slopes = []
     for moment in moments:
         nodes = np.column_stack(
             [np.linspace(0.0, length_mm, n_elements + 1), np.zeros(n_elements + 1)]
@@ -101,7 +113,8 @@ def _tip_path(
             steps=16,
         )
         tips.append(model.deformed_nodes(outcome.displacement)[-1])
-    return moments, np.asarray(tips, dtype=float)
+        slopes.append(float(outcome.displacement[model.dof(n_elements, 2)]))
+    return moments, np.asarray(tips, dtype=float), np.asarray(slopes, dtype=float)
 
 
 def fit_prbm(
@@ -122,7 +135,7 @@ def fit_prbm(
     depend on the placeholder material data.
     """
     section = BeamSection.rectangular(thickness_mm, width_mm, youngs_modulus_mpa)
-    moments, tips = _tip_path(
+    moments, tips, slopes = _tip_path(
         section, length_mm, load_ratio, max_tip_angle_deg, n_elements, n_levels
     )
 
@@ -146,11 +159,20 @@ def fit_prbm(
         applied = moment + force * (x - (1.0 - gamma) * length_mm)
         multiples.append(applied / angle / (section.ei / length_mm))
 
+    # The same solution read as a joint: the body clamped to the tip turns through the
+    # end slope, about a point ``y / sin(slope)`` back from the tip.
+    pivot = length_mm - float(np.mean(tips[:, 1] / np.sin(slopes)))
+    forces = load_ratio * moments / length_mm
+    about_pivot = moments + forces * (tips[:, 0] - pivot)
+    joint_multiple = float(np.mean(about_pivot / slopes)) / (section.ei / length_mm)
+
     return FittedPrbm(
         load_ratio=float(load_ratio),
         gamma=gamma,
         stiffness_multiple=float(np.mean(multiples)),
         fit_rms_over_length=float(result.fun / length_mm),
+        joint_pivot_fraction=pivot / length_mm,
+        joint_stiffness_multiple=joint_multiple,
     )
 
 
@@ -173,11 +195,13 @@ def recommend_variant(**kwargs: Any) -> dict[str, Any]:
     for variant in ("end_moment", "end_force"):
         model = PRBM_MODELS.get(f"long_segment_{variant}")
         assert isinstance(model, LongSegmentModel)
-        multiple = model.stiffness_multiple()
+        multiple = model.howell_stiffness_multiple()
         gamma = model.gamma()
         scores[variant] = {
             "gamma": gamma,
             "stiffness_multiple": multiple,
+            "joint_stiffness_multiple": model.stiffness_multiple(),
+            "joint_pivot_fraction": model.characteristic_pivot_fraction(),
             "gamma_error": abs(gamma - fitted.gamma) / fitted.gamma,
             "stiffness_error": abs(multiple - fitted.stiffness_multiple)
             / fitted.stiffness_multiple,
@@ -193,8 +217,11 @@ def recommend_variant(**kwargs: Any) -> dict[str, Any]:
         "reason": (
             f"at the joint-representative load ratio lambda = {JOINT_LOAD_RATIO}, the beam "
             f"FEA gives gamma = {fitted.gamma:.4f} and K = {fitted.stiffness_multiple:.4f} "
-            f"EI/L; the {best} variant is within "
+            f"EI/L per radian of Howell's angle; the {best} variant is within "
             f"{scores[best]['stiffness_error'] * 100:.1f} percent on stiffness, the other "
-            f"is off by {worst_error * 100:.0f} percent"
+            f"is off by {worst_error * 100:.0f} percent. Per radian of joint rotation, "
+            f"which is what the solver uses, the same solution gives "
+            f"K = {fitted.joint_stiffness_multiple:.4f} EI/L about a pivot at "
+            f"{fitted.joint_pivot_fraction:.3f} L"
         ),
     }

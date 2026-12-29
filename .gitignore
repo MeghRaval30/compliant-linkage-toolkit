@@ -1,4 +1,4 @@
-# Bulk research data: released via Zenodo, never committed (see docs/dataset.md)
+# Bulk research data: released via Zenodo, never committed
 data/**
 !data/.gitkeep
 !data/README.md
@@ -15,6 +15,7 @@ out/
 # repo means the team can print the coupons without running Python first.
 !examples/coupons/*.stl
 !examples/mechanisms/*.stl
+!examples/demo_pair/*.stl
 !examples/markers/*.png
 build/
 dist/
@@ -41,3 +42,8 @@ coverage.xml
 Thumbs.db
 .vscode/
 .idea/
+
+# The built web page and its downloads (tools/build_site.py)
+/site/
+/.cache/
+!docs/figures/app.gif

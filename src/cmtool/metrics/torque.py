@@ -10,9 +10,9 @@ about ``K``.
 
 Input torque is directly proportional to stiffness. It is the measurement that
 puts the PRBM's ``K``, the beam FEA's distributed compliance and the measured
-modulus on the line together. For the pilot mechanisms the two models disagree by
-about a third on peak torque, which is far above the resolution of the rigs
-below, so this discriminates between them rather than merely confirming both.
+modulus on the line together. For the pilot mechanisms the two models agree within
+about 3% on peak torque, so a reading does not choose between them. It tests what
+they share: the modulus, and the flexure thickness, which enters as its cube.
 
 Two rigs
 --------
