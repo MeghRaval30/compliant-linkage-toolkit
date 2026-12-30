@@ -7,62 +7,62 @@
    "doi": "10.1016/j.mechmachtheory.2025.106010"
   },
   "where": "Tables 1 and 2, eq. (25)",
-  "summary": "Agrees within the rounding of the printed table if one radius is 36.79 mm. The table prints 26.79 mm, which we could not reconcile with the rest of the table.",
-  "status": "agrees, with a question",
+  "summary": "Agrees within the rounding of the printed table, using the corrected radius of 36.787 mm. The table prints 26.79 mm, which the authors have confirmed is a misprint.",
+  "status": "agrees",
   "rows": [
    {
     "quantity": "C11, along x: closed form",
     "unit": "mm/N",
     "published": 90.0,
-    "ours": 89.53449562508067,
-    "difference_pct": -0.5172270832437044,
+    "ours": 89.52381807052211,
+    "difference_pct": -0.5290910327532098,
     "note": ""
    },
    {
     "quantity": "C22, along y: closed form",
     "unit": "mm/N",
     "published": 250.0,
-    "ours": 251.73768735604298,
-    "difference_pct": 0.6950749424171931,
+    "ours": 251.75178055146807,
+    "difference_pct": 0.7007122205872293,
     "note": ""
    },
    {
     "quantity": "C33, rotation: closed form",
     "unit": "rad/(N mm)",
     "published": 0.4,
-    "ours": 0.40027343711510777,
-    "difference_pct": 0.06835927877693604,
+    "ours": 0.4002583585810763,
+    "difference_pct": 0.06458964526906419,
     "note": ""
    },
    {
     "quantity": "C11, along x: beam solver, small loads",
     "unit": "mm/N",
     "published": 89.89999999999999,
-    "ours": 89.52927687256324,
-    "difference_pct": -0.41237277801640415,
+    "ours": 89.51878547314142,
+    "difference_pct": -0.424042855237565,
     "note": "published value is the paper's finite element result divided by its load"
    },
    {
     "quantity": "C22, along y: beam solver, small loads",
     "unit": "mm/N",
     "published": 249.7,
-    "ours": 251.75286415782912,
-    "difference_pct": 0.8221322217978111,
+    "ours": 251.77031187293247,
+    "difference_pct": 0.8291196928043567,
     "note": "published value is the paper's finite element result divided by its load"
    },
    {
     "quantity": "C33, rotation: beam solver, small loads",
     "unit": "rad/(N mm)",
     "published": 0.4,
-    "ours": 0.40025959336739453,
-    "difference_pct": 0.06489834184862653,
+    "ours": 0.40026423363895924,
+    "difference_pct": 0.06605840973980537,
     "note": "published value is the paper's finite element result divided by its load"
    }
   ],
   "notes": [
-   "For the second flexure, Table 1 gives an arc centre and an ellipse centre 33.7 mm apart. For any arc that distance is smaller than the radius, so it does not fit the printed r = 26.79 mm. The ellipse printed in the same table corresponds to about 36.8 mm. This is our reading, and the authors have not confirmed it.",
+   "For the second flexure, Table 1 gives an arc centre and an ellipse centre 33.7 mm apart. For any arc that distance is smaller than the radius, so it does not fit the printed r = 26.79 mm. The ellipse printed in the same table corresponds to about 36.8 mm. The authors confirmed the misprint and gave 36.787 mm from their CAD model (O. Sorgonà, personal communication, December 2026).",
    "With the printed 26.79 mm the closed form gives C11 = 63.0, C22 = 289.3 mm/N and C33 = 0.350 rad/(N mm), instead of 90, 250 and 0.400.",
-   "The two relative weights printed for the ellipses (0.46 and 0.54) match the flexures if they are read in the other order.",
+   "The two relative weights printed for the ellipses (0.46 and 0.54) are in the wrong order, which the authors also confirmed: 0.54 belongs to the first flexure and 0.46 to the second.",
    "Rounding of the printed inputs alone can move the diagonal by up to 2.6%, 2.2% and 0.7%.",
    "The published displacements are first order. Applying the full 0.1 N along y to our large-deflection solver gives 24.6 mm instead of 25 mm, because a 25 mm motion is no longer small for this mechanism."
   ],

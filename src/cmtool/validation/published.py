@@ -79,8 +79,9 @@ CLOSED_FLEXURES = (
     ((-37.88, 1.56), 21.85, -1.12, 1.37, 286.5),
     ((37.88, 1.56), 21.85, 1.12 + np.pi, 1.37, 286.5),
 )
-#: What the second open-chain radius has to be for Table 1 to agree with itself.
-CONSISTENT_RADIUS_MM = 36.79
+#: Second open-chain radius. Table 1 prints 26.79 mm, a misprint the authors confirmed; this
+#: is the value in their CAD model (O. Sorgonà, personal communication, December 2026).
+CONFIRMED_RADIUS_MM = 36.787
 
 
 def _arcs(rows: Sequence[Any], second_radius: float | None = None) -> list[Arc]:
@@ -170,9 +171,9 @@ def _projective_rows(
 def projective_open_chain() -> dict[str, Any]:
     """Combine two circular flexures in series, Tables 1 and 2."""
     printed = _combined(_arcs(OPEN_FLEXURES), True).matrix
-    arcs = _arcs(OPEN_FLEXURES, CONSISTENT_RADIUS_MM)
+    arcs = _arcs(OPEN_FLEXURES, CONFIRMED_RADIUS_MM)
     rows = _projective_rows(arcs, True, (90.0, 250.0, 0.400), (0.1, 0.1, 1.0), (8.99, 24.97, 0.400))
-    spread = _rounding_spread(OPEN_FLEXURES, True, CONSISTENT_RADIUS_MM)
+    spread = _rounding_spread(OPEN_FLEXURES, True, CONFIRMED_RADIUS_MM)
     frame, clamped, body = _two_flexure_frame(arcs, True)
     big, _ = displaced(frame, clamped, body, (0.0, 0.1, 0.0))
     return {
@@ -181,22 +182,24 @@ def projective_open_chain() -> dict[str, Any]:
         "source": PROJECTIVE,
         "where": "Tables 1 and 2, eq. (25)",
         "summary": (
-            f"Agrees within the rounding of the printed table if one radius is "
-            f"{CONSISTENT_RADIUS_MM} mm. The table prints 26.79 mm, which we could not reconcile "
-            "with the rest of the table."
+            "Agrees within the rounding of the printed table, using the corrected radius of "
+            f"{CONFIRMED_RADIUS_MM} mm. The table prints 26.79 mm, which the authors have "
+            "confirmed is a misprint."
         ),
-        "status": "agrees, with a question",
+        "status": "agrees",
         "rows": rows,
         "notes": [
             "For the second flexure, Table 1 gives an arc centre and an ellipse centre 33.7 mm "
             "apart. For any arc that distance is smaller than the radius, so it does not fit the "
             "printed r = 26.79 mm. The ellipse printed in the same table corresponds to about "
-            "36.8 mm. This is our reading, and the authors have not confirmed it.",
+            "36.8 mm. The authors confirmed the misprint and gave 36.787 mm from their CAD model "
+            "(O. Sorgonà, personal communication, December 2026).",
             "With the printed 26.79 mm the closed form gives "
             f"C11 = {printed[0, 0]:.1f}, C22 = {printed[1, 1]:.1f} mm/N and "
             f"C33 = {printed[2, 2]:.3f} rad/(N mm), instead of 90, 250 and 0.400.",
-            "The two relative weights printed for the ellipses (0.46 and 0.54) match the "
-            "flexures if they are read in the other order.",
+            "The two relative weights printed for the ellipses (0.46 and 0.54) are in the wrong "
+            "order, which the authors also confirmed: 0.54 belongs to the first flexure and 0.46 "
+            "to the second.",
             "Rounding of the printed inputs alone can move the diagonal by up to "
             f"{spread[0]:.1f}%, {spread[1]:.1f}% and {spread[2]:.1f}%.",
             "The published displacements are first order. Applying the full 0.1 N along y to "
@@ -643,7 +646,8 @@ def to_markdown(results: Sequence[dict[str, Any]]) -> str:
         "",
         "Every published number is taken from a table or the text of the cited paper unless the "
         "row says otherwise. No figures or text are reproduced from the papers. The authors have "
-        "not reviewed or endorsed this comparison.",
+        "not reviewed or endorsed this comparison, apart from confirming two misprints in one "
+        "table.",
         "",
         "These cases test the beam solver and the first-order stiffness module. None of them is "
         "a four-bar with straight flexures, because no published example with complete data was "
