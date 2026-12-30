@@ -26,7 +26,8 @@ to install. Drag a joint and the design is solved again on the spot.
 
 [docs/validation.md](docs/validation.md) recreates cases from three papers by O. Sorgonà and
 co-authors, and classical cantilever results, and reports the difference each time, including
-where the comparison does not work out. The authors have not reviewed or endorsed it.
+where the comparison does not work out. The authors have not reviewed or
+endorsed it, apart from confirming two misprints in one table.
 
 ## Run it on your computer
 
